@@ -5,6 +5,6 @@ Carbon intelligence prototype for manufacturing MSMEs. React + Vite, hosted on G
     npm install
     npx playwright install chromium   # once, for the checks
     npm run dev                       # local preview
-    npm run build && npm run check    # headless browser checks
+    npm test && npm run build && npm run check    # unit and headless browser checks
 
 Pushing to main builds, checks and deploys through GitHub Actions.
