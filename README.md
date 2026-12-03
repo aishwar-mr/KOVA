@@ -1,7 +1,10 @@
 # Karbon Shunya
 
-Static website: carbon intelligence prototype for manufacturing MSMEs.
+Carbon intelligence prototype for manufacturing MSMEs. React + Vite, hosted on GitHub Pages.
 
-Preview: `python3 -m http.server 8000`, then open http://localhost:8000
+    npm install
+    npx playwright install chromium   # once, for the checks
+    npm run dev                       # local preview
+    npm run build && npm run check    # headless browser checks
 
-Deploy: push to GitHub, then Settings > Pages > Deploy from a branch > main, / (root).
+Pushing to main builds, checks and deploys through GitHub Actions.
