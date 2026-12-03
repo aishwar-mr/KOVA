@@ -1,0 +1,5 @@
+export const n1 = (x) => x.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+export const n0 = (x) => Math.round(x).toLocaleString('en-IN')
+const utc = (iso, options) => new Date(iso).toLocaleDateString('en-GB', { ...options, timeZone: 'UTC' })
+export const day = (iso) => utc(iso, { day: 'numeric', month: 'short', year: 'numeric' })
+export const month = (ym) => utc(`${ym}-01`, { month: 'short', year: '2-digit' })

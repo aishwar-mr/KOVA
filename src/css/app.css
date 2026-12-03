@@ -150,3 +150,26 @@ button.link{border:0;background:none;text-decoration:underline;cursor:pointer}
   .queue td:nth-of-type(2)::before{content:"Output"}.queue td:nth-of-type(3)::before{content:"Efficiency"}.queue td:nth-of-type(4)::before{content:"tCO₂e"}
   .queue td small{display:inline;margin-left:6px}
 }
+
+.chart.tall{height:320px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.share{float:right;padding:2px 9px;border-radius:20px;background:var(--line-2);color:var(--muted);font:600 11.5px var(--sans)}
+.scope-total{font:600 34px var(--disp);margin:12px 0 10px}
+.scope-total small{display:inline}
+.empty-scope{margin-top:14px}
+.meter{height:8px;border-radius:6px;background:var(--line-2)}
+.meter i{display:block;height:100%;border-radius:6px}
+.meter.marked{position:relative}
+.meter span{position:absolute;top:-3px;width:2px;height:14px;background:var(--ink)}
+.meter .good{background:var(--emerald)}.meter .watch{background:var(--amber)}.meter .poor{background:var(--rust)}
+.machine header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+.machine header>i{width:11px;height:11px;border-radius:3px}
+.machine header div{margin-right:auto}
+.gap{padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:600}
+.gap.good{background:#e7f3ec;color:var(--emerald-d)}.gap.watch{background:#f6ecd4;color:#8a5e0e}.gap.poor{background:#f6e2db;color:#8f3421}.gap.none{background:var(--line-2);color:var(--muted)}
+.figures{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}
+.figures .value{margin:0}
+.spread{display:flex;justify-content:space-between;margin-bottom:6px}
+.spread b{color:var(--text)}
+@media(max-width:1080px){.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.figures{grid-template-columns:minmax(0,1fr);gap:12px}}

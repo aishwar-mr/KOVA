@@ -73,8 +73,57 @@ export function summary(rows, model, filters) {
     below: rated.filter((m) => m.efficiency < BELOW).length,
     completeness: expected ? Math.min(100, Math.round((got.size / expected) * 100)) : 0,
     intensity: revenue ? total(inRange) / revenue : null,
+    machines: perMachine,
     top: [...perMachine].sort((a, b) => b.t - a.t).slice(0, 5),
     trend: Object.keys(byMonth).sort().slice(-12).map((month) => ({ month, scopes: byMonth[month] })),
+  }
+}
+
+// Extra cuts for Analytics and ESG, on top of the same filters.
+export function breakdown(rows, model, filters) {
+  const factor = Object.fromEntries(model.factors.map((f) => [f.activity_type, f]))
+  const tonnes = (r) => (r.quantity * factor[r.activity_type].kgco2e_per_unit) / 1000
+  const latest = rows.reduce((a, r) => (r.date > a ? r.date : a), '')
+  const { from, to } = ranges(filters.period, latest)
+  const matching = rows.filter((r) => (!filters.machine || r.asset_id === filters.machine) && (!filters.shift || r.shift === filters.shift) && (!filters.job || r.job_id === filters.job))
+  const shown = matching.filter((r) => r.date >= from && r.date <= to)
+
+  // Where each scope comes from: electricity by machine, everything else by activity (and machine, if any).
+  const sources = [new Map(), new Map(), new Map()]
+  const shifts = ['A', 'B', 'C'].map(() => [0, 0, 0])
+  for (const r of shown) {
+    const f = factor[r.activity_type]
+    const machine = model.machines.find((m) => m.asset_id === r.asset_id)
+    const name = !machine ? f.label : f.scope === 2 ? machine.name : `${machine.name} (${f.label.toLowerCase()})`
+    const entry = sources[f.scope - 1].get(name) ?? { name, t: 0, placeholder: f.status === 'placeholder' }
+    entry.t += tonnes(r)
+    sources[f.scope - 1].set(name, entry)
+    if (r.shift) shifts['ABC'.indexOf(r.shift)][f.scope - 1] += tonnes(r)
+  }
+
+  // Output can only be added up in one unit: the selected machine's, or all machines that count pieces.
+  const counted = model.machines.filter((m) => (filters.machine ? m.asset_id === filters.machine : m.output_unit === 'pcs'))
+  const own = Object.fromEntries(counted.map((m) => [m.asset_id, m]))
+  const months = {}
+  for (const r of matching) {
+    if (!(r.output_qty > 0) || own[r.asset_id]?.activity_type !== r.activity_type) continue
+    const m = (months[r.date.slice(0, 7)] ??= { month: r.date.slice(0, 7), energy: 0, output: 0, t: 0 })
+    m.energy += r.quantity
+    m.output += r.output_qty
+    m.t += tonnes(r)
+  }
+
+  return {
+    sources: sources.map((s) => [...s.values()].sort((a, b) => b.t - a.t)),
+    shifts,
+    production: Object.values(months).sort((a, b) => a.month.localeCompare(b.month)).slice(-12).map((m) => ({ ...m, intensity: (m.t * 1000) / m.output })),
+    outputUnit: counted[0]?.output_unit ?? '',
+    energyUnit: counted[0] ? factor[counted[0].activity_type].unit : '',
+    machineScopes: model.machines.filter((m) => !filters.machine || m.asset_id === filters.machine).map((m) => {
+      const t = [0, 0, 0]
+      for (const r of shown) if (r.asset_id === m.asset_id) t[factor[r.activity_type].scope - 1] += tonnes(r)
+      return { name: m.name, t }
+    }),
   }
 }
 

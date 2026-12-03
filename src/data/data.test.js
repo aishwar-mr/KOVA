@@ -5,7 +5,7 @@ import { FILES, buildModel } from './model.js'
 import { csvObjects, parseCsv, tableFromPdfText } from './parse.js'
 import { fromMatrix, validate } from './schema.js'
 import { fromMessage, simulate } from './iot.js'
-import { buildData, emptyFilters, parseState, ranges, summary } from '../demo/logic.js'
+import { breakdown, buildData, emptyFilters, parseState, ranges, summary } from '../demo/logic.js'
 import { estimate } from '../demo/entries.js'
 
 const read = (f) => readFileSync(new URL(`../../public/data/${f}`, import.meta.url), 'utf8')
@@ -92,6 +92,19 @@ test('live estimate', () => {
   assert.equal(e.tonnes, 0.71)
   assert.equal(e.efficiency, 90)
   assert.equal(estimate({ asset_id: 'CNC-01', activity_type: 'electricity', quantity: 0 }, model).efficiency, null)
+})
+
+test('breakdowns add up to the summary', () => {
+  for (const filters of [emptyFilters, { ...emptyFilters, machine: 'BLR-05', period: 'Financial year' }, { ...emptyFilters, shift: 'C' }]) {
+    const s = summary(model.readings, model, filters)
+    const b = breakdown(model.readings, model, filters)
+    const sum = (list) => list.reduce((a, x) => a + x, 0)
+    b.sources.forEach((list, i) => assert.ok(Math.abs(sum(list.map((x) => x.t)) - [s.s1, s.s2, s.s3][i]) < 1e-6))
+    const machineTotal = sum(b.machineScopes.map((m) => sum(m.t)))
+    assert.ok(Math.abs(machineTotal - sum(s.machines.map((m) => m.t))) < 1e-6)
+    assert.ok(b.production.length > 0 && b.production.length <= 12)
+  }
+  assert.equal(breakdown(model.readings, model, { ...emptyFilters, machine: 'BLR-05' }).energyUnit, 'L')
 })
 
 test('period ranges', () => {

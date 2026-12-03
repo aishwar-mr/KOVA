@@ -3,11 +3,15 @@ import Brand from '../Brand.jsx'
 import Dashboard from './Dashboard.jsx'
 import DataInput from './DataInput.jsx'
 import Approvals from './Approvals.jsx'
+import Analytics from './Analytics.jsx'
+import Esg from './Esg.jsx'
+import Machines from './Machines.jsx'
 import { NAV, PERIODS, SHIFTS, USERS } from './config.js'
 import { buildData, emptyFilters, parseState } from './logic.js'
 import { loadModel } from '../data/model.js'
 
 const KEY = 'karbon-demo'
+const FILTERED = { analytics: Analytics, esg: Esg, machines: Machines }
 const load = () => {
   try { return parseState(localStorage.getItem(KEY)) } catch { return parseState(null) }
 }
@@ -50,6 +54,7 @@ export default function App() {
   const [current, title] = items.find(([id]) => id === page) ?? items[0]
   const { pending } = data
   const user = USERS[saved.role]
+  const View = FILTERED[current]
   const resolve = (id, how) => setSaved((s) => ({ ...s, resolved: { ...s.resolved, [id]: how } }))
   const addRows = (rows) => setSaved((s) => ({ ...s, added: [...data.imported, ...rows] }))
   const submit = (row) => setSaved((s) => ({ ...s, submitted: [...s.submitted,
@@ -92,7 +97,7 @@ export default function App() {
         <div className="topbar">
           <button className="menu-toggle" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button>
           <h1><small>Apex Precision Manufacturing</small>{title}</h1>
-          {current === 'dashboard' && (
+          {(current === 'dashboard' || View) && (
             <div className="filters">
               {Object.entries(options).map(([key, [label, list]]) => (
                 <label key={key}>{label}
@@ -117,6 +122,8 @@ export default function App() {
             ? <DataInput key={saved.role} role={saved.role} data={data} model={model} addRows={addRows} submit={submit} base={DATA_URL} />
             : current === 'approvals'
             ? <Approvals data={data} model={model} resolve={resolve} />
+            : View
+            ? <View data={data} model={model} filters={filters} />
             : <div className="card empty"><h2>{title}</h2><p>This page is coming in a later build step.</p><a className="btn" href="#/dashboard">Back to dashboard</a></div>}
         </main>
       </div>

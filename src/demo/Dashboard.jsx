@@ -1,14 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { BarController, BarElement, CategoryScale, Chart, Legend, LinearScale, Tooltip } from 'chart.js'
+import { useMemo } from 'react'
+import { Trend } from './charts.jsx'
 import { SCOPE_COLORS } from './config.js'
+import { day, n0, n1 } from './format.js'
 import { summary } from './logic.js'
-
-Chart.register(BarController, BarElement, CategoryScale, LinearScale, Legend, Tooltip)
-
-const n1 = (x) => x.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-const n0 = (x) => Math.round(x).toLocaleString('en-IN')
-const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const month = (ym) => new Date(`${ym}-01`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' })
 
 export default function Dashboard({ data, model, filters, role, resolve }) {
   const s = useMemo(() => summary(data.rows, model, filters), [data, model, filters])
@@ -103,22 +97,4 @@ function Gauge({ pct, bench, label, sub }) {
 
 function Stat({ label, value, unit }) {
   return <div className="card stat"><p className="muted">{label}</p><p className="value">{value} <small>{unit}</small></p></div>
-}
-
-function Trend({ trend }) {
-  const canvas = useRef(null)
-  useEffect(() => {
-    const chart = new Chart(canvas.current, {
-      type: 'bar',
-      data: { labels: trend.map((t) => month(t.month)), datasets: SCOPE_COLORS.map((color, i) => ({ label: `Scope ${i + 1}`, data: trend.map((t) => Number(t.scopes[i].toFixed(1))), backgroundColor: color })) },
-      options: {
-        responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
-        animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 9, boxHeight: 9, usePointStyle: true } } },
-        scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: { color: '#eef1ed' } } },
-      },
-    })
-    return () => chart.destroy()
-  }, [trend])
-  return <div className="chart"><canvas ref={canvas} role="img" aria-label={`Monthly emissions by scope: ${trend.map((t) => `${month(t.month)} ${n0(t.scopes.reduce((a, b) => a + b))} tonnes`).join(', ')}`} /></div>
 }
