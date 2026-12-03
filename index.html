@@ -14,7 +14,7 @@
 <header class="dark">
   <div class="wrap">
     <a class="brand" href="./"><img src="assets/logo.svg" alt=""><span>Karbon<span>Shunya</span></span></a>
-    <nav aria-label="Main"><a href="#features">Features</a><a href="#contact">Contact</a><a class="btn" href="app/">Open demo</a></nav>
+    <nav aria-label="Main"><a href="#features">Features</a><a href="#preview">Preview</a><a href="#contact">Contact</a><a class="btn" href="app/">Open demo</a></nav>
   </div>
 </header>
 <main>
@@ -24,15 +24,45 @@
       <h1>Measure every machine. Report to every standard.</h1>
       <p class="lead">Turn shop-floor bills and ERP data into Scope 1–3 emissions, machine-level efficiency benchmarks, and BRSR &amp; CSRD reports.</p>
       <a class="btn" href="app/">Open demo</a>
+      <ul class="highlights">
+        <li><b>Scope 1–3</b>Full inventory coverage</li>
+        <li><b>BRSR · CSRD</b>Report templates</li>
+        <li><b>Per-machine</b>Footprint &amp; efficiency</li>
+      </ul>
     </div>
   </div>
   <section class="wrap block" id="features">
     <h2>What it does</h2>
     <div class="cards">
-      <article class="card"><h3>Machine footprint</h3><p>Emissions and efficiency against benchmark for each machine.</p></article>
-      <article class="card"><h3>Scope 1–3 inventory</h3><p>Direct, purchased-energy and value-chain emissions in one view.</p></article>
-      <article class="card"><h3>Recommendations</h3><p>Reduction opportunities ranked by impact, cost and payback.</p></article>
-      <article class="card"><h3>Compliance reports</h3><p>BRSR, CSRD and carbon footprint report templates.</p></article>
+      <article class="card"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3"/></svg><h3>Machine footprint</h3><p>Emissions and efficiency against benchmark for each machine.</p></article>
+      <article class="card"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c8-1 14-6 15-16C9 4 3 10 4 20zM8 16l7-7"/></svg><h3>Scope 1–3 inventory</h3><p>Direct, purchased-energy and value-chain emissions in one view.</p></article>
+      <article class="card"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><h3>Recommendations</h3><p>Reduction opportunities ranked by impact, cost and payback.</p></article>
+      <article class="card"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v16H6zM14 2v4h4"/></svg><h3>Compliance reports</h3><p>BRSR, CSRD and carbon footprint report templates.</p></article>
+    </div>
+  </section>
+  <section class="wrap block preview" id="preview">
+    <h2>A look at the dashboard</h2>
+    <p class="note">Sample month for an illustrative plant.</p>
+    <div class="panel dark">
+      <div>
+        <p class="note">Net carbon footprint</p>
+        <p class="big">189.3 <small>tCO₂e</small></p>
+        <dl class="scopes">
+          <div><dt><i style="background:var(--rust)"></i>Scope 1</dt><dd>54.0</dd></div>
+          <div><dt><i style="background:var(--amber)"></i>Scope 2</dt><dd>73.4</dd></div>
+          <div><dt><i style="background:var(--teal)"></i>Scope 3</dt><dd>61.9</dd></div>
+        </dl>
+      </div>
+      <table>
+        <caption>Top emitters</caption>
+        <tbody>
+          <tr><th scope="row">Induction Furnace</th><td><i style="width:100%;background:var(--rust)"></i></td><td>34.6 t</td></tr>
+          <tr><th scope="row">Steam Boiler</th><td><i style="width:56%;background:var(--rust)"></i></td><td>19.4 t</td></tr>
+          <tr><th scope="row">Injection Moulder</th><td><i style="width:46%;background:var(--amber)"></i></td><td>16.0 t</td></tr>
+          <tr><th scope="row">CNC Lathe #1</th><td><i style="width:38%;background:var(--amber)"></i></td><td>13.1 t</td></tr>
+          <tr><th scope="row">Air Compressor</th><td><i style="width:33%;background:var(--amber)"></i></td><td>11.3 t</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
   <section class="wrap block" id="contact">

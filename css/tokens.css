@@ -1,6 +1,6 @@
 :root{
   --ink:#12211c; --paper:#f4f6f3; --surface:#fff; --emerald:#157a52; --emerald-d:#0f5e3f; --signal:#2fbf78;
-  --amber:#c0851a; --rust:#b4472e; --line:#e3e7e2; --muted:#647069; --text:#16221d;
+  --amber:#c0851a; --rust:#b4472e; --teal:#2f7f9e; --line:#e3e7e2; --muted:#647069; --text:#16221d;
   --radius:14px; --radius-sm:9px;
   --sans:"Inter",system-ui,sans-serif; --disp:"Space Grotesk",var(--sans);
 }
@@ -9,7 +9,7 @@ body{font-family:var(--sans);color:var(--text);background:var(--paper);line-heig
 h1,h2,h3{font-family:var(--disp);font-weight:600;letter-spacing:-.02em;line-height:1.12}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--signal);outline-offset:2px}
-.btn{display:inline-block;padding:11px 20px;border:0;border-radius:var(--radius-sm);background:var(--emerald);color:#fff;font:600 14px var(--sans);text-decoration:none;cursor:pointer}
+.btn{display:inline-block;padding:11px 20px;border:0;border-radius:var(--radius-sm);background:var(--emerald);color:#fff;font:600 14px var(--sans);text-decoration:none;cursor:pointer;white-space:nowrap}
 .btn:hover{background:var(--emerald-d)}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 .brand{display:inline-flex;align-items:center;gap:10px;font:700 18px var(--disp);text-decoration:none}
