@@ -1,5 +1,5 @@
 date,shift,asset_id,job_id,activity_type,quantity,unit,output_qty,run_hours,source,ref
-2026-03-29,A,CNC-01,JOB-2288,electricity,242.1,kWh,36.9,6.7,,M-CNC-01-2026-03-29-A
-2026-03-29,A,FUR-02,JOB-2274,electricity,581.9,kWh,8.2,5.5,,M-FUR-02-2026-03-29-A
-2026-03-29,A,INJ-03,JOB-2288,electricity,321.9,kWh,357.7,6.7,,M-INJ-03-2026-03-29-A
-2026-03-29,A,CMP-04,,electricity,203.5,kWh,1351.6,7.6,,M-CMP-04-2026-03-29-A
+2026-03-29,A,CNC-01,JOB-2291,electricity,246.3,kWh,37.8,6.2,,M-CNC-01-2026-03-29-A
+2026-03-29,A,FUR-02,JOB-2274,electricity,564.3,kWh,8.4,5.7,,M-FUR-02-2026-03-29-A
+2026-03-29,A,INJ-03,JOB-2274,electricity,306.5,kWh,330.5,6.5,,M-INJ-03-2026-03-29-A
+2026-03-29,A,CMP-04,,electricity,203.8,kWh,1362.3,5.7,,M-CMP-04-2026-03-29-A

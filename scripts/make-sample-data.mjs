@@ -27,12 +27,12 @@ const jobs = [['JOB-2291', 'Valve bodies'], ['JOB-2288', 'Brackets'], ['JOB-2274
   .map(([job_id, description]) => ({ job_id, description }))
 
 const factors = [
-  { activity_type: 'electricity', label: 'Purchased electricity', unit: 'kWh', scope: 2, kgco2e_per_unit: 0.71, status: 'sourced', source: 'CEA CO2 Baseline Database v21.0 (FY 2024-25 grid average)' },
-  { activity_type: 'diesel', label: 'Diesel', unit: 'L', scope: 1, kgco2e_per_unit: 2.66155, status: 'secondary', source: 'UK DESNZ 100% mineral diesel (via third-party table; check workbook)' },
-  { activity_type: 'lpg', label: 'LPG', unit: 'kg', scope: 1, kgco2e_per_unit: 2.93936, status: 'secondary', source: 'UK DESNZ LPG (via third-party table; check workbook)' },
-  { activity_type: 'steel', label: 'Raw material (steel)', unit: 'kg', scope: 3, kgco2e_per_unit: 2.0, status: 'placeholder', source: 'Not sourced: replace with supplier figure' },
-  { activity_type: 'freight_road', label: 'Inbound road freight', unit: 'tkm', scope: 3, kgco2e_per_unit: 0.1, status: 'placeholder', source: 'Not sourced: replace' },
-  { activity_type: 'commute', label: 'Employee commute', unit: 'pkm', scope: 3, kgco2e_per_unit: 0.1, status: 'placeholder', source: 'Not sourced: replace' },
+  { activity_type: 'electricity', label: 'Purchased electricity', unit: 'kWh', scope: 2, kgco2e_per_unit: 0.71, version: 'CEA-v21.0', status: 'sourced', source: 'CEA CO2 Baseline Database v21.0 (FY 2024-25 grid average)' },
+  { activity_type: 'diesel', label: 'Diesel', unit: 'L', scope: 1, kgco2e_per_unit: 2.66155, version: 'DESNZ-2026', status: 'secondary', source: 'UK DESNZ 100% mineral diesel (via third-party table; check workbook)' },
+  { activity_type: 'lpg', label: 'LPG', unit: 'kg', scope: 1, kgco2e_per_unit: 2.93936, version: 'DESNZ-2026', status: 'secondary', source: 'UK DESNZ LPG (via third-party table; check workbook)' },
+  { activity_type: 'steel', label: 'Raw material (steel)', unit: 'kg', scope: 3, kgco2e_per_unit: 2.0, version: 'placeholder-1', status: 'placeholder', source: 'Not sourced: replace with supplier figure' },
+  { activity_type: 'freight_road', label: 'Inbound road freight', unit: 'tkm', scope: 3, kgco2e_per_unit: 0.1, version: 'placeholder-1', status: 'placeholder', source: 'Not sourced: replace' },
+  { activity_type: 'commute', label: 'Employee commute', unit: 'pkm', scope: 3, kgco2e_per_unit: 0.1, version: 'placeholder-1', status: 'placeholder', source: 'Not sourced: replace' },
 ]
 const unitOf = Object.fromEntries(factors.map((f) => [f.activity_type, f.unit]))
 const plantMonthly = { lpg: 4490, steel: 19000, freight_road: 148000, commute: 90000 }
@@ -78,10 +78,46 @@ dates.forEach((date, i) => {
 const months = [...new Set(dates.map((d) => d.slice(0, 7)))]
 csv('machines.csv', ['asset_id', 'name', 'type', 'activity_type', 'output_unit', 'benchmark_per_unit', 'color'], machines)
 csv('jobs.csv', ['job_id', 'description'], jobs)
-csv('factors.csv', ['activity_type', 'label', 'unit', 'scope', 'kgco2e_per_unit', 'status', 'source'], factors.map((f) => ({ ...f, source: `"${f.source}"` })))
+csv('factors.csv', ['activity_type', 'label', 'unit', 'scope', 'kgco2e_per_unit', 'version', 'status', 'source'], factors.map((f) => ({ ...f, source: `"${f.source}"` })))
 csv('plant.csv', ['month', 'revenue_inr_lakh'], months.map((month) => ({ month, revenue_inr_lakh: round(430 * jitter(0.1)) })))
 csv('readings.csv', COLUMNS, readings)
 csv('pending.csv', ['id', 'submitted_by', 'submitted_at', ...COLUMNS], pending)
+
+// ---- LCA sample: products, BOM, derived work orders (monthly batches) ----
+// CBAM scope verified against Regulation (EU) 2023/956 Annex I: 7307, 7326 covered; 8481 not.
+const products = [
+  { product_id: 'P-FLANGE', job_id: 'JOB-2265', name: 'Weld-neck flange', cn_code: '7307 21', cbam_covered: 'yes', unit_mass_kg: 3.5, unit_price_inr: 820, scrap_rate: 0.07 },
+  { product_id: 'P-BRACKET', job_id: 'JOB-2288', name: 'Mounting bracket', cn_code: '7326 90', cbam_covered: 'yes', unit_mass_kg: 0.8, unit_price_inr: 190, scrap_rate: 0.05 },
+  { product_id: 'P-HOUSING', job_id: 'JOB-2274', name: 'Gearbox housing', cn_code: '7326 90', cbam_covered: 'yes', unit_mass_kg: 1.9, unit_price_inr: 540, scrap_rate: 0.09 },
+  { product_id: 'P-VALVE', job_id: 'JOB-2291', name: 'Valve body', cn_code: '8481 80', cbam_covered: 'no', unit_mass_kg: 2.4, unit_price_inr: 1150, scrap_rate: 0.06 },
+]
+// Bill of materials: input mass per finished unit. Factors are secondary proxies here.
+const bom = [
+  ['P-FLANGE', 'Carbon steel bar', 3.7, 'steel'],
+  ['P-BRACKET', 'Steel sheet', 0.85, 'steel'],
+  ['P-HOUSING', 'Cast steel', 2.05, 'steel'],
+  ['P-VALVE', 'Cast steel', 2.55, 'steel'],
+].map(([product_id, material, mass_kg_per_unit, factor_id]) => ({ product_id, material, mass_kg_per_unit, factor_id, dqr: 'secondary' }))
+
+// A work order = one product's output in one month, derived from the tagged pcs readings so it reconciles with the ledger.
+const pcsAssets = new Set(machines.filter((m) => m.output_unit === 'pcs').map((m) => m.asset_id))
+const woMap = new Map()
+for (const r of readings) {
+  const product = products.find((p) => p.job_id === r.job_id)
+  if (!product || !pcsAssets.has(r.asset_id) || !(r.output_qty > 0)) continue
+  const month = r.date.slice(0, 7)
+  const key = `${product.product_id}|${month}`
+  const wo = woMap.get(key) ?? { wo_id: `WO-${product.product_id.slice(2)}-${month}`, product_id: product.product_id, job_id: product.job_id, month, good_units: 0 }
+  wo.good_units += r.output_qty
+  woMap.set(key, wo)
+}
+const workorders = [...woMap.values()].sort((a, b) => a.wo_id.localeCompare(b.wo_id)).map((wo) => {
+  const scrap = products.find((p) => p.product_id === wo.product_id).scrap_rate
+  return { ...wo, good_units: round(wo.good_units), scrap_units: round(wo.good_units * scrap * jitter(0.3)) }
+})
+csv('products.csv', ['product_id', 'job_id', 'name', 'cn_code', 'cbam_covered', 'unit_mass_kg', 'unit_price_inr', 'scrap_rate'], products)
+csv('bom.csv', ['product_id', 'material', 'mass_kg_per_unit', 'factor_id', 'dqr'], bom)
+csv('workorders.csv', ['wo_id', 'product_id', 'job_id', 'month', 'good_units', 'scrap_units'], workorders)
 
 // Upload examples: Sunday overtime, one shift per format so all three can be imported.
 const example = (shift) => machines.slice(0, 4).map((m) => ({ ...reading(m, '2026-03-29', shift, 1, 'manual'), source: '' }))

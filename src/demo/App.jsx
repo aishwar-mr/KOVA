@@ -6,6 +6,8 @@ import Approvals from './Approvals.jsx'
 import Analytics from './Analytics.jsx'
 import Esg from './Esg.jsx'
 import Machines from './Machines.jsx'
+import Lca from './Lca.jsx'
+import { loadLca } from '../lca/loadLca.js'
 import { NAV, PERIODS, SHIFTS, USERS } from './config.js'
 import { buildData, emptyFilters, parseState } from './logic.js'
 import { loadModel } from '../data/model.js'
@@ -24,6 +26,7 @@ export default function App() {
   const [page, setPage] = useState(pageFromHash)
   const [filters, setFilters] = useState(emptyFilters)
   const [model, setModel] = useState(null)
+  const [lca, setLca] = useState(null)
   const [failure, setFailure] = useState('')
   const [menu, setMenu] = useState(false)
 
@@ -34,6 +37,7 @@ export default function App() {
     } catch { setFailure('This browser could not save your changes; they will be lost on reload.') }
   }, [saved])
   useEffect(() => { loadModel(DATA_URL).then(setModel, (e) => setModel({ error: e.message })) }, [])
+  useEffect(() => { if (model && !model.error) loadLca(DATA_URL, model).then(setLca, () => setLca({ error: true })) }, [model])
 
   const data = useMemo(() => (model && !model.error ? buildData(model, saved) : null), [model, saved])
 
@@ -122,6 +126,8 @@ export default function App() {
             ? <DataInput key={saved.role} role={saved.role} data={data} model={model} addRows={addRows} submit={submit} base={DATA_URL} />
             : current === 'approvals'
             ? <Approvals data={data} model={model} resolve={resolve} />
+            : current === 'lca'
+            ? (lca && !lca.error ? <Lca data={data} lca={lca} /> : <p className="loading" role="status">Loading product data…</p>)
             : View
             ? <View data={data} model={model} filters={filters} />
             : <div className="card empty"><h2>{title}</h2><p>This page is coming in a later build step.</p><a className="btn" href="#/dashboard">Back to dashboard</a></div>}

@@ -82,3 +82,29 @@ Sample benchmarks, revenue and consumption levels are invented.
 2. Per shift and machine: energy or fuel used, good output, run hours, job
 3. Monthly: electricity bills, fuel purchases, raw material weight, freight tonne-km, commute estimate, revenue
 4. For [BRSR Core](https://www.sebi.gov.in/sebi_data/commondocs/jul-2023/Annexure_I-Format-of-BRSR-Core_p.pdf) later: water and waste figures (not in this format yet)
+
+## LCA / PCF data (Product LCA page)
+
+Three more files drive the cradle-to-gate product footprint. All synthetic.
+
+| File | One row per | Columns |
+|---|---|---|
+| `products.csv` | product | product_id, job_id (links to readings), name, cn_code, cbam_covered (yes/no), unit_mass_kg, unit_price_inr, scrap_rate |
+| `bom.csv` | material input | product_id, material, mass_kg_per_unit, factor_id (from factors.csv), dqr |
+| `workorders.csv` | batch (one product, one month) | wo_id, product_id, job_id, month, good_units, scrap_units |
+
+Work orders are derived from the tagged readings, so each batch reconciles with the ledger.
+
+### How a batch footprint is built
+- **Materials:** BOM mass × factor, scaled for scrap. Upstream (Scope 3).
+- **Process energy:** readings tagged with the batch's job_id × factor. Scope 1 or 2.
+- **Facility overhead:** that month's compressor, boiler and plant LPG, shared across the month's batches by machine-hours.
+- **Allocation cross-check:** the per-unit figure is also computed by output mass and economic value; a wide spread lowers confidence.
+- **Data quality (DQR):** emission-weighted — primary measured (IoT) < metered < secondary proxy < allocated. Shown A–D.
+- **Lineage:** each batch records the readings used, factor versions and a SHA-256 fingerprint of those inputs, so a report is reproducible.
+
+### CBAM figure
+For products whose CN code is in CBAM scope (Regulation (EU) 2023/956 Annex I: 7307, 7326, 7616 here; 8481 valves are **not** in scope), the CBAM embedded-emissions figure counts **only direct emissions** (Annex II) plus precursor (steel) embedded emissions, and **excludes grid electricity**. This is a working estimate, not a verified CBAM declaration — the official methodology (Implementing Regulation) and default-value mark-ups must be applied before any filing.
+
+### Still needs a backend or licence (deferred)
+Live MQTT/OPC-UA/Modbus feeds, true immutable storage, licensed factor databases (Ecoinvent, IEA), other impact categories (water, energy, toxicity), downstream stages, rule packs (CBAM/DPP/PACT exports), the what-if simulator, and AI factor matching.

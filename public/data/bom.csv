@@ -1,0 +1,5 @@
+product_id,material,mass_kg_per_unit,factor_id,dqr
+P-FLANGE,Carbon steel bar,3.7,steel,secondary
+P-BRACKET,Steel sheet,0.85,steel,secondary
+P-HOUSING,Cast steel,2.05,steel,secondary
+P-VALVE,Cast steel,2.55,steel,secondary

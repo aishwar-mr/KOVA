@@ -1,0 +1,5 @@
+product_id,job_id,name,cn_code,cbam_covered,unit_mass_kg,unit_price_inr,scrap_rate
+P-FLANGE,JOB-2265,Weld-neck flange,7307 21,yes,3.5,820,0.07
+P-BRACKET,JOB-2288,Mounting bracket,7326 90,yes,0.8,190,0.05
+P-HOUSING,JOB-2274,Gearbox housing,7326 90,yes,1.9,540,0.09
+P-VALVE,JOB-2291,Valve body,8481 80,no,2.4,1150,0.06

@@ -105,6 +105,31 @@ for (const width of [1280, 360]) {
     await page.getByRole('combobox', { name: /^Machine/ }).selectOption('FUR-02')
     expect((await page.locator('.machine').count()) === 1, 'machine filter ignored')
     await page.getByRole('combobox', { name: /^Machine/ }).selectOption('')
+
+    // Product LCA: batches list, a batch detail reconciles, CBAM scope, fingerprint, audit CSV download.
+    await go('Product LCA')
+    await page.locator('.batches tbody tr').first().waitFor({ timeout: 5000 })
+    const batchCount = await page.locator('.batches tbody tr').count()
+    expect(batchCount >= 40, `expected >=40 batches, got ${batchCount}`)
+    const perUnit = Number(await page.getByTestId('per-unit').textContent())
+    expect(perUnit > 0, 'no per-unit footprint')
+    // a covered steel product (brackets, 7326) shows a CBAM figure; a valve (8481) does not
+    await page.getByRole('combobox', { name: 'Product' }).selectOption({ label: 'Valve body' })
+    await page.locator('.batches tbody tr').first().click()
+    await page.getByText('Not in CBAM scope').first().waitFor({ timeout: 3000 })
+    expect((await page.locator('.cov.no').count()) > 0, 'valve should be out of CBAM scope')
+    await page.getByRole('combobox', { name: 'Product' }).selectOption('')
+    await page.getByRole('row', { name: /Mounting bracket/ }).first().click()
+    await page.getByTestId('hash').waitFor({ timeout: 5000 })
+    expect((await page.getByTestId('hash').textContent()).length === 64, 'fingerprint not a SHA-256 hex')
+    const stageCount = await page.locator('.stage-bar i').count()
+    expect(stageCount === 3, `expected 3 stages, got ${stageCount}`)
+    await fits('lca')
+    await shot('lca')
+    const dlPromise = page.waitForEvent('download', { timeout: 5000 })
+    await page.getByRole('button', { name: 'Export audit CSV' }).click()
+    const download = await dlPromise
+    expect(/-audit\.csv$/.test(download.suggestedFilename()), `bad audit filename ${download.suggestedFilename()}`)
     await go('Dashboard')
 
     await page.getByRole('button', { name: 'Approve' }).first().click()

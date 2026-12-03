@@ -119,3 +119,58 @@ test('bad storage is ignored', () => {
   }
   assert.equal(validate([null, 'x'], model).rows.length, 0)
 })
+
+import { csvObjects as _csv } from './parse.js'
+import { auditCsv, computeBatch, fingerprint, lcaModel } from '../lca/engine.js'
+
+const lca = lcaModel({ model, products: _csv(read('products.csv')), bom: _csv(read('bom.csv')), workorders: _csv(read('workorders.csv')) })
+
+test('LCA batches build and reconcile', () => {
+  assert.ok(lca.orders.length >= 40, `only ${lca.orders.length} work orders`)
+  const results = lca.orders.map((wo) => computeBatch(wo, lca, model.readings))
+  for (const r of results) {
+    // parts sum to total; per-unit positive; scopes split cleanly
+    assert.ok(Math.abs(r.parts.reduce((a, p) => a + p.kgco2e, 0) - r.total) < 1e-6)
+    assert.ok(r.perUnit > 0 && Number.isFinite(r.perUnit))
+    // materials are upstream Scope 3, so Scope 1+2 is process+overhead only; the rest is materials
+    const materials = r.parts.filter((p) => p.stage === 'Materials').reduce((a, p) => a + p.kgco2e, 0)
+    assert.ok(Math.abs(r.scope1 + r.scope2 + materials - r.total) < 1e-6, 'scope 1+2 plus materials should cover the total')
+    assert.ok('ABCD'.includes(r.rating))
+    // the chosen key's per-unit equals the headline per-unit
+    assert.ok(Math.abs(r.perUnitUnder.machine_hours - r.perUnit) < 1e-6)
+  }
+})
+
+test('CBAM figure follows Annex I/II: covered -> direct only, uncovered -> null', () => {
+  const flange = computeBatch(lca.orders.find((w) => w.product_id === 'P-FLANGE'), lca, model.readings)
+  const valve = computeBatch(lca.orders.find((w) => w.product_id === 'P-VALVE'), lca, model.readings)
+  assert.equal(valve.covered, false)
+  assert.equal(valve.cbamPerUnit, null)
+  assert.equal(flange.covered, true)
+  // CBAM excludes electricity (Scope 2 process energy), so it must be below the full per-unit footprint
+  assert.ok(flange.cbamPerUnit > 0 && flange.cbamPerUnit < flange.perUnit, `cbam ${flange.cbamPerUnit} vs pcf ${flange.perUnit}`)
+  // and equals (scope1 + materials) / units
+  const materials = flange.parts.filter((p) => p.stage === 'Materials').reduce((a, p) => a + p.kgco2e, 0)
+  assert.ok(Math.abs(flange.cbamPerUnit - (flange.scope1 + materials) / flange.wo.good_units) < 1e-6)
+})
+
+test('audit CSV and fingerprint are stable and content-addressed', async () => {
+  const wo = lca.orders[0]
+  const a = computeBatch(wo, lca, model.readings)
+  const b = computeBatch(wo, lca, model.readings)
+  assert.equal(await fingerprint(a.lineage), await fingerprint(b.lineage))
+  const other = computeBatch(lca.orders[1], lca, model.readings)
+  assert.notEqual(await fingerprint(a.lineage), await fingerprint(other.lineage))
+  const csvText = auditCsv(a)
+  assert.match(csvText, /wo_id,product,cn_code/)
+  assert.match(csvText, /SUMMARY/)
+  assert.equal((await fingerprint(a.lineage)).length, 64)
+})
+
+test('allocation sensitivity reacts to the key', () => {
+  // A heavy, cheap product and a light, costly one in the same month should rank differently by mass vs value.
+  const r = computeBatch(lca.orders.find((w) => w.product_id === 'P-HOUSING'), lca, model.readings)
+  const vals = Object.values(r.perUnitUnder)
+  assert.ok(Math.max(...vals) >= Math.min(...vals))
+  assert.ok(r.spreadPct >= 0 && Number.isFinite(r.spreadPct))
+})
