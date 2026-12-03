@@ -5,7 +5,8 @@ import { FILES, buildModel } from './model.js'
 import { csvObjects, parseCsv, tableFromPdfText } from './parse.js'
 import { fromMatrix, validate } from './schema.js'
 import { fromMessage, simulate } from './iot.js'
-import { emptyFilters, parseState, ranges, summary } from '../demo/logic.js'
+import { buildData, emptyFilters, parseState, ranges, summary } from '../demo/logic.js'
+import { estimate } from '../demo/entries.js'
 
 const read = (f) => readFileSync(new URL(`../../public/data/${f}`, import.meta.url), 'utf8')
 const model = buildModel(FILES.map((f) => read(`${f}.csv`))) // throws if any shipped row is invalid
@@ -73,6 +74,26 @@ test('summary maths', () => {
   assert.equal(tiny.delta, null)
 })
 
+test('submitted entries count only once approved', () => {
+  const saved = (extra) => ({ role: 'admin', resolved: {}, added: [], submitted: [{ id: 'u1', by: 'x', at: '', row: check({}).rows[0] }], ...extra })
+  const base = model.readings.length
+  const waiting = buildData(model, saved())
+  assert.equal(waiting.rows.length, base)
+  assert.equal(waiting.pending.length, 5)
+  assert.equal(buildData(model, saved({ resolved: { u1: 'approved' } })).rows.length, base + 1)
+  // a pending entry holds its slot; a rejected one frees it
+  assert.equal(buildData(model, saved({ added: [check({}).rows[0]] })).imported.length, 0)
+  assert.equal(buildData(model, saved({ added: [check({}).rows[0]], resolved: { u1: 'rejected' } })).imported.length, 1)
+  assert.equal(buildData(model, saved({ submitted: [null, { id: '1', row: {} }, { id: 'u2', row: { date: 'x' } }] })).pending.length, 4)
+})
+
+test('live estimate', () => {
+  const e = estimate({ asset_id: 'CNC-01', activity_type: 'electricity', quantity: 1000, output_qty: 150 }, model)
+  assert.equal(e.tonnes, 0.71)
+  assert.equal(e.efficiency, 90)
+  assert.equal(estimate({ asset_id: 'CNC-01', activity_type: 'electricity', quantity: 0 }, model).efficiency, null)
+})
+
 test('period ranges', () => {
   assert.deepEqual(ranges('This month', '2026-03-31'), { from: '2026-03-01', to: '2026-03-31', prevFrom: '2026-02-01', prevTo: '2026-02-28' })
   assert.equal(ranges('Financial year', '2026-03-31').from, '2025-04-01')
@@ -81,7 +102,7 @@ test('period ranges', () => {
 
 test('bad storage is ignored', () => {
   for (const raw of [null, 'nope', 'null', '{"role":"root","resolved":{"1":"<b>"},"added":5}']) {
-    assert.deepEqual(parseState(raw), { role: null, resolved: {}, added: [] })
+    assert.deepEqual(parseState(raw), { role: null, resolved: {}, added: [], submitted: [] })
   }
   assert.equal(validate([null, 'x'], model).rows.length, 0)
 })

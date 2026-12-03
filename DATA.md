@@ -46,6 +46,10 @@ CSV, Excel (.xlsx, first sheet) or PDF, with the column names above. Examples ar
 
 A file is imported only if every row is valid. Duplicates, and the same date, shift, asset and activity arriving from both channels, are rejected. Imports stay in that browser (localStorage); they are not shared and not written to the repository.
 
+## Channel 3: manual shift entry
+
+Operators (and the admin) can type one reading in Data input. It waits in the approval queue and counts only once the admin approves it.
+
 ## Swapping in real data
 
 Replace the CSVs in `public/data/` with files in the same format, then run `npm test`. Then update the landing preview figures and the "synthetic" labels.

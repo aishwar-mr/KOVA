@@ -21,21 +21,27 @@ export function fromMessage(m) {
   }
 }
 
-// Demo stand-in for devices: one message for every machine shift missing in the latest month.
-export function simulate(rows, machines) {
+// Machine shifts with no reading, on the days of the latest month that have data.
+export function gaps(rows, machines) {
   const latest = rows.reduce((a, r) => (r.date > a ? r.date : a), '')
   const month = rows.filter((r) => r.date.startsWith(latest.slice(0, 7)))
   const dates = [...new Set(month.map((r) => r.date))].sort()
   const have = new Set(month.map((r) => `${r.date}|${r.shift}|${r.asset_id}`))
+  return dates.flatMap((date) => machines.flatMap((m) => Object.keys(STARTS)
+    .filter((shift) => !have.has(`${date}|${shift}|${m.asset_id}`))
+    .map((shift) => ({ date, shift, machine: m, month }))))
+}
+
+// Demo stand-in for devices: one message for every gap.
+export function simulate(rows, machines) {
   const mean = (list, key) => Number((list.reduce((a, r) => a + (r[key] ?? 0), 0) / list.length).toFixed(1))
-  return dates.flatMap((date) => machines.flatMap((m) => Object.entries(STARTS).flatMap(([shift, hour]) => {
-    if (have.has(`${date}|${shift}|${m.asset_id}`)) return []
+  return gaps(rows, machines).flatMap(({ date, shift, machine: m, month }) => {
     const like = month.filter((r) => r.asset_id === m.asset_id && r.shift === shift)
     if (!like.length) return []
     return [{
-      device_id: `SIM-${m.asset_id}`, asset_id: m.asset_id, timestamp: `${date}T${hour}:00:00${PLANT_OFFSET}`,
+      device_id: `SIM-${m.asset_id}`, asset_id: m.asset_id, timestamp: `${date}T${STARTS[shift]}:00:00${PLANT_OFFSET}`,
       activity_type: m.activity_type, value: mean(like, 'quantity'), unit: like[0].unit,
       output_qty: mean(like, 'output_qty'), run_hours: mean(like, 'run_hours'),
     }]
-  })))
+  })
 }

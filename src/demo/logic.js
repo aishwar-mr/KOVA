@@ -1,3 +1,5 @@
+import { validate } from '../data/schema.js'
+
 const BELOW = 92 // % of benchmark under which a machine needs attention
 const iso = (d) => d.toISOString().slice(0, 10)
 const utc = (y, m, d) => new Date(Date.UTC(y, m, d))
@@ -76,9 +78,29 @@ export function summary(rows, model, filters) {
   }
 }
 
+// The ledger is the shipped readings plus approved entries plus imports. Rejected entries free their slot.
+export function buildData(model, saved) {
+  const submitted = saved.submitted.filter((e) => typeof e?.id === 'string' && e.id.startsWith('u'))
+  const held = [...model.readings]
+  const entries = []
+  for (const entry of [...model.pending, ...submitted]) {
+    const status = saved.resolved[entry.id] ?? 'pending'
+    if (status === 'rejected') { entries.push({ ...entry, status }); continue }
+    const [row] = validate([entry.row], { ...model, existing: held }).rows
+    if (!row) continue
+    held.push(row)
+    entries.push({ ...entry, row, status })
+  }
+  const imported = validate(saved.added, { ...model, existing: held }).rows
+  const approved = entries.filter((e) => e.status === 'approved').map((e) => e.row)
+  const rows = [...model.readings, ...approved, ...imported]
+  const pending = entries.filter((e) => e.status === 'pending')
+  return { rows, imported, entries, pending, taken: [...rows, ...pending.map((e) => e.row)] }
+}
+
 // localStorage is user-editable: keep only the shape we write. Rows are re-validated after data loads.
 export function parseState(raw) {
-  const clean = { role: null, resolved: {}, added: [] }
+  const clean = { role: null, resolved: {}, added: [], submitted: [] }
   try {
     const s = JSON.parse(raw)
     if (s?.role === 'admin' || s?.role === 'operator') clean.role = s.role
@@ -86,6 +108,7 @@ export function parseState(raw) {
       if (how === 'approved' || how === 'rejected') clean.resolved[id] = how
     }
     if (Array.isArray(s?.added)) clean.added = s.added
+    if (Array.isArray(s?.submitted)) clean.submitted = s.submitted
   } catch { /* corrupt storage: start fresh */ }
   return clean
 }

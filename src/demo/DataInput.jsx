@@ -1,17 +1,18 @@
 import { useState } from 'react'
+import ManualEntry from './ManualEntry.jsx'
 import { fromMessage, simulate } from '../data/iot.js'
 import { readUpload } from '../data/upload.js'
 import { COLUMNS, fromMatrix, validate } from '../data/schema.js'
 
-export default function DataInput({ data, model, addRows, base }) {
-  const [tab, setTab] = useState('file')
+export default function DataInput({ role, data, model, addRows, submit, base }) {
+  const admin = role === 'admin'
+  const [tab, setTab] = useState(admin ? 'file' : 'manual')
   const [result, setResult] = useState(null)
   const [json, setJson] = useState('')
   const [status, setStatus] = useState('')
 
   const check = (input, channel) => {
-    const existing = [...data.rows, ...data.pending.map((p) => p.row)]
-    const checked = validate(input, { ...model, existing, channel })
+    const checked = validate(input, { ...model, existing: data.taken, channel })
     if (!input.length) throw new Error('No data rows found')
     setResult(checked)
   }
@@ -30,7 +31,7 @@ export default function DataInput({ data, model, addRows, base }) {
     check((Array.isArray(parsed) ? parsed : [parsed]).map(fromMessage), 'iot')
   })
   const onSimulate = () => attempt(() => {
-    const messages = simulate([...data.rows, ...data.pending.map((p) => p.row)], model.machines)
+    const messages = simulate(data.taken, model.machines)
     if (!messages.length) return setStatus('No machine shifts are missing in the latest month.')
     setJson(JSON.stringify(messages, null, 1))
     check(messages.map(fromMessage), 'iot')
@@ -43,15 +44,18 @@ export default function DataInput({ data, model, addRows, base }) {
   }
   const count = (source) => data.imported.filter((r) => r.source === source).length
 
+  if (!admin) return <ManualEntry role={role} data={data} model={model} submit={submit} />
+
   return (
     <>
       <div className="tabs" role="group" aria-label="Data channel">
-        {[['file', 'Upload file'], ['iot', 'Sensor feed']].map(([id, label]) => (
+        {[['file', 'Upload file'], ['iot', 'Sensor feed'], ['manual', 'Manual entry']].map(([id, label]) => (
           <button key={id} aria-pressed={tab === id} onClick={() => { setTab(id); setResult(null); setStatus('') }}>{label}</button>
         ))}
       </div>
 
-      {tab === 'file' ? (
+      {tab === 'manual' ? <ManualEntry role={role} data={data} model={model} submit={submit} />
+      : tab === 'file' ? (
         <section className="card stack">
           <h2>Upload CSV, Excel or PDF</h2>
           <p className="muted">One row per reading. Columns: {COLUMNS.join(', ')}. PDFs must contain a text table with these headers; scanned bills are not supported yet. Files stay in your browser.</p>

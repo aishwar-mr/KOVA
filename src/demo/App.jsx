@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import Brand from '../Brand.jsx'
 import Dashboard from './Dashboard.jsx'
 import DataInput from './DataInput.jsx'
+import Approvals from './Approvals.jsx'
 import { NAV, PERIODS, SHIFTS, USERS } from './config.js'
-import { emptyFilters, parseState } from './logic.js'
+import { buildData, emptyFilters, parseState } from './logic.js'
 import { loadModel } from '../data/model.js'
-import { validate } from '../data/schema.js'
 
 const KEY = 'karbon-demo'
 const load = () => {
@@ -31,15 +31,8 @@ export default function App() {
   }, [saved])
   useEffect(() => { loadModel(DATA_URL).then(setModel, (e) => setModel({ error: e.message })) }, [])
 
-  // The ledger is the shipped data plus imported rows plus approved queue entries.
-  const data = useMemo(() => {
-    if (!model || model.error) return null
-    const queue = model.pending.filter((p) => !saved.resolved[p.id])
-    const approved = model.pending.filter((p) => saved.resolved[p.id] === 'approved').map((p) => p.row)
-    const base = [...model.readings, ...approved]
-    const imported = validate(saved.added, { ...model, existing: [...base, ...queue.map((p) => p.row)] }).rows
-    return { rows: [...base, ...imported], imported, pending: queue }
-  }, [model, saved])
+  const data = useMemo(() => (model && !model.error ? buildData(model, saved) : null), [model, saved])
+
   useEffect(() => {
     const onHash = () => { setPage(pageFromHash()); setMenu(false); scrollTo(0, 0) }
     addEventListener('hashchange', onHash)
@@ -59,6 +52,8 @@ export default function App() {
   const user = USERS[saved.role]
   const resolve = (id, how) => setSaved((s) => ({ ...s, resolved: { ...s.resolved, [id]: how } }))
   const addRows = (rows) => setSaved((s) => ({ ...s, added: [...data.imported, ...rows] }))
+  const submit = (row) => setSaved((s) => ({ ...s, submitted: [...s.submitted,
+    { id: `u${Date.now()}`, by: user.short, at: new Date().toLocaleString('sv-SE').slice(0, 16), row }] }))
   const options = {
     machine: ['Machine', [['', 'All machines'], ...model.machines.map((m) => [m.asset_id, m.name])]],
     shift: ['Shift', [['', 'All shifts'], ...SHIFTS]],
@@ -89,7 +84,7 @@ export default function App() {
             <span className="avatar" aria-hidden="true">{user.initials}</span>
             <div><b>{user.name}</b><small>{user.title}</small></div>
           </div>
-          <button className="nav-item" onClick={() => setSaved((s) => ({ ...s, resolved: {}, added: [] }))}>Reset demo data</button>
+          <button className="nav-item" onClick={() => setSaved((s) => ({ ...s, resolved: {}, added: [], submitted: [] }))}>Reset demo data</button>
           <button className="nav-item" onClick={() => setRole(null)}>Sign out</button>
         </div>
       </aside>
@@ -118,8 +113,10 @@ export default function App() {
           {failure && <p className="problem" role="alert">{failure}</p>}
           {current === 'dashboard'
             ? <Dashboard data={data} model={model} filters={filters} role={saved.role} resolve={resolve} />
-            : current === 'input' && saved.role === 'admin'
-            ? <DataInput data={data} model={model} addRows={addRows} base={DATA_URL} />
+            : current === 'input'
+            ? <DataInput key={saved.role} role={saved.role} data={data} model={model} addRows={addRows} submit={submit} base={DATA_URL} />
+            : current === 'approvals'
+            ? <Approvals data={data} model={model} resolve={resolve} />
             : <div className="card empty"><h2>{title}</h2><p>This page is coming in a later build step.</p><a className="btn" href="#/dashboard">Back to dashboard</a></div>}
         </main>
       </div>
