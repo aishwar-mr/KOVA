@@ -1,25 +1,45 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Brand from '../Brand.jsx'
 import Dashboard from './Dashboard.jsx'
-import { APPROVALS, FILTERS, NAV, USERS } from './data.js'
-import { parseState } from './logic.js'
+import DataInput from './DataInput.jsx'
+import { NAV, PERIODS, SHIFTS, USERS } from './config.js'
+import { emptyFilters, parseState } from './logic.js'
+import { loadModel } from '../data/model.js'
+import { validate } from '../data/schema.js'
 
 const KEY = 'karbon-demo'
 const load = () => {
   try { return parseState(localStorage.getItem(KEY)) } catch { return parseState(null) }
 }
 const pageFromHash = () => location.hash.replace('#/', '') || 'dashboard'
-const defaultFilters = Object.fromEntries(Object.entries(FILTERS).map(([k, f]) => [k, f.options[0]]))
+// app/ sits one level below the site root, in dev and on GitHub Pages alike.
+const DATA_URL = new URL('../data/', location.href)
 
 export default function App() {
   const [saved, setSaved] = useState(load)
   const [page, setPage] = useState(pageFromHash)
-  const [filters, setFilters] = useState(defaultFilters)
+  const [filters, setFilters] = useState(emptyFilters)
+  const [model, setModel] = useState(null)
+  const [failure, setFailure] = useState('')
   const [menu, setMenu] = useState(false)
 
   useEffect(() => {
-    try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch { /* private mode: keep in memory */ }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(saved))
+      setFailure('')
+    } catch { setFailure('This browser could not save your changes; they will be lost on reload.') }
   }, [saved])
+  useEffect(() => { loadModel(DATA_URL).then(setModel, (e) => setModel({ error: e.message })) }, [])
+
+  // The ledger is the shipped data plus imported rows plus approved queue entries.
+  const data = useMemo(() => {
+    if (!model || model.error) return null
+    const queue = model.pending.filter((p) => !saved.resolved[p.id])
+    const approved = model.pending.filter((p) => saved.resolved[p.id] === 'approved').map((p) => p.row)
+    const base = [...model.readings, ...approved]
+    const imported = validate(saved.added, { ...model, existing: [...base, ...queue.map((p) => p.row)] }).rows
+    return { rows: [...base, ...imported], imported, pending: queue }
+  }, [model, saved])
   useEffect(() => {
     const onHash = () => { setPage(pageFromHash()); setMenu(false); scrollTo(0, 0) }
     addEventListener('hashchange', onHash)
@@ -29,12 +49,23 @@ export default function App() {
   const setRole = (role) => setSaved((s) => ({ ...s, role }))
   if (!saved.role) return <Login onEnter={(role) => { location.hash = '#/dashboard'; setRole(role) }} />
 
+  if (model?.error) return <p className="loading" role="alert">Could not load the data: {model.error}</p>
+  if (!data) return <p className="loading" role="status">Loading plant data…</p>
+
   const groups = NAV[saved.role]
   const items = groups.flatMap(([, list]) => list)
   const [current, title] = items.find(([id]) => id === page) ?? items[0]
-  const pending = APPROVALS.filter((a) => !saved.resolved[a.id])
+  const { pending } = data
   const user = USERS[saved.role]
   const resolve = (id, how) => setSaved((s) => ({ ...s, resolved: { ...s.resolved, [id]: how } }))
+  const addRows = (rows) => setSaved((s) => ({ ...s, added: [...data.imported, ...rows] }))
+  const options = {
+    machine: ['Machine', [['', 'All machines'], ...model.machines.map((m) => [m.asset_id, m.name])]],
+    shift: ['Shift', [['', 'All shifts'], ...SHIFTS]],
+    job: ['Job', [['', 'All jobs'], ...[...new Set([...model.jobs.map((j) => j.job_id), ...data.imported.map((r) => r.job_id).filter(Boolean)])]
+      .map((id) => [id, [id, model.jobs.find((j) => j.job_id === id)?.description].filter(Boolean).join(' · ')])]],
+    period: ['Period', PERIODS.map((p) => [p, p])],
+  }
 
   return (
     <div className="shell">
@@ -58,7 +89,7 @@ export default function App() {
             <span className="avatar" aria-hidden="true">{user.initials}</span>
             <div><b>{user.name}</b><small>{user.title}</small></div>
           </div>
-          <button className="nav-item" onClick={() => setSaved((s) => ({ ...s, resolved: {} }))}>Reset demo data</button>
+          <button className="nav-item" onClick={() => setSaved((s) => ({ ...s, resolved: {}, added: [] }))}>Reset demo data</button>
           <button className="nav-item" onClick={() => setRole(null)}>Sign out</button>
         </div>
       </aside>
@@ -68,10 +99,10 @@ export default function App() {
           <h1><small>Apex Precision Manufacturing</small>{title}</h1>
           {current === 'dashboard' && (
             <div className="filters">
-              {Object.entries(FILTERS).map(([key, f]) => (
-                <label key={key}>{f.label}
+              {Object.entries(options).map(([key, [label, list]]) => (
+                <label key={key}>{label}
                   <select value={filters[key]} onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}>
-                    {f.options.map((o) => <option key={o}>{o}</option>)}
+                    {list.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
                   </select>
                 </label>
               ))}
@@ -84,8 +115,11 @@ export default function App() {
           </div>
         </div>
         <main className="content">
+          {failure && <p className="problem" role="alert">{failure}</p>}
           {current === 'dashboard'
-            ? <Dashboard filters={filters} role={saved.role} pending={pending} resolve={resolve} />
+            ? <Dashboard data={data} model={model} filters={filters} role={saved.role} resolve={resolve} />
+            : current === 'input' && saved.role === 'admin'
+            ? <DataInput data={data} model={model} addRows={addRows} base={DATA_URL} />
             : <div className="card empty"><h2>{title}</h2><p>This page is coming in a later build step.</p><a className="btn" href="#/dashboard">Back to dashboard</a></div>}
         </main>
       </div>
@@ -107,7 +141,7 @@ function Login({ onEnter }) {
           <p className="kicker">Carbon intelligence for manufacturing MSMEs</p>
           <h2>Measure every machine. Report to every standard.</h2>
         </div>
-        <p className="muted">Prototype with illustrative figures.</p>
+        <p className="muted">Prototype running on synthetic sample data.</p>
       </div>
       <form className="login-form" onSubmit={(e) => { e.preventDefault(); onEnter(role) }}>
         <div>

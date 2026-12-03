@@ -1,53 +1,56 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { BarController, BarElement, CategoryScale, Chart, Legend, LinearScale, Tooltip } from 'chart.js'
-import { APPROVALS, INTENSITY, MACHINES, TREND } from './data.js'
+import { SCOPE_COLORS } from './config.js'
 import { summary } from './logic.js'
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Legend, Tooltip)
 
 const n1 = (x) => x.toLocaleString('en-IN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const n0 = (x) => Math.round(x).toLocaleString('en-IN')
+const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const month = (ym) => new Date(`${ym}-01`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' })
 
-export default function Dashboard({ filters, role, pending, resolve }) {
-  const s = summary(filters)
-  const top = [...MACHINES].sort((a, b) => b.foot - a.foot).slice(0, 5)
+export default function Dashboard({ data, model, filters, role, resolve }) {
+  const s = useMemo(() => summary(data.rows, model, filters), [data, model, filters])
+  const name = (id) => model.machines.find((m) => m.asset_id === id)?.name ?? 'Plant'
+  const { pending } = data
   return (
     <>
-      <p className="note">Showing <b>{filters.machine}</b> · <b>{filters.shift}</b> · <b>{filters.period}</b> · grid factor 0.71 kgCO₂e/kWh. Filtered values are simulated.</p>
+      <p className="note"><b>Synthetic sample data</b> · {day(s.range.from)} to {day(s.range.to)}</p>
       <section className="cluster" aria-label="Net carbon footprint">
         <div className="net">
           <p className="lbl">Net carbon footprint · {filters.period.toLowerCase()}</p>
           <p className="big"><span data-testid="total">{n1(s.total)}</span> <small>tCO₂e</small></p>
-          <p className="delta">↓ 8.3% vs previous period</p>
+          {s.delta !== null && <p className={s.delta > 0 ? 'delta up' : 'delta'}>{s.delta > 0 ? '↑' : '↓'} {n1(Math.abs(s.delta))}% vs previous period</p>}
           <dl className="scopes">
             {[s.s1, s.s2, s.s3].map((v, i) => (
-              <div key={i}><dt><i style={{ background: TREND.scopes[i].color }} />Scope {i + 1}</dt><dd>{n1(v)}</dd></div>
+              <div key={i}><dt><i style={{ background: SCOPE_COLORS[i] }} />Scope {i + 1}</dt><dd>{n1(v)}</dd></div>
             ))}
           </dl>
         </div>
-        <Gauge pct={s.efficiency} bench={s.benchmark} label="Fleet efficiency" sub={`benchmark ${s.benchmark}%`} />
-        <Gauge pct={84} bench={90} label="Data completeness" sub={`${pending.length} pending`} />
+        <Gauge pct={s.efficiency} bench={100} label="Fleet efficiency" sub="100% = benchmark" />
+        <Gauge pct={s.completeness} bench={98} label="Data completeness" sub={`${pending.length} pending`} />
       </section>
 
       <div className="stats">
-        <Stat label="Energy consumed" value={n0(s.energy)} unit="kWh" note="▼ 5.1%" />
-        <Stat label="Carbon intensity" value={INTENSITY} unit="tCO₂e/₹L" note="▼ 3.4%" />
-        <Stat label="Avg efficiency" value={s.efficiency} unit="%" note="▲ 2.0%" />
-        <Stat label="Below benchmark" value={s.below} unit="machines" note="● Attention" />
+        <Stat label="Electricity used" value={n0(s.energy)} unit="kWh" />
+        <Stat label="Carbon intensity (plant)" value={s.intensity === null ? 'n/a' : s.intensity.toFixed(2)} unit="tCO₂e/₹ lakh" />
+        <Stat label="Avg efficiency" value={s.efficiency ?? 'n/a'} unit="%" />
+        <Stat label="Below 92% of benchmark" value={s.below} unit="machines" />
       </div>
 
       <div className="two">
         <section className="card">
-          <h2>Emissions trend</h2><p className="muted">tCO₂e per month, split by scope (not filtered)</p>
-          <Trend />
+          <h2>Emissions trend</h2><p className="muted">tCO₂e per month, split by scope</p>
+          <Trend trend={s.trend} />
         </section>
         <section className="card">
-          <h2>Top emitters</h2><p className="muted">Machine share of footprint</p>
+          <h2>Top emitters</h2><p className="muted">Machine footprint in the period</p>
           <table><tbody>
-            {top.map((m) => (
-              <tr key={m.name}><th scope="row">{m.name}</th>
-                <td><i style={{ width: `${(m.foot / top[0].foot) * 100}%`, background: m.color }} /></td>
-                <td>{n1(m.foot * s.mul)} t</td></tr>
+            {s.top.map((m) => (
+              <tr key={m.asset_id}><th scope="row">{m.name}</th>
+                <td><i style={{ width: `${s.top[0].t ? (m.t / s.top[0].t) * 100 : 0}%`, background: m.color }} /></td>
+                <td>{n1(m.t)} t</td></tr>
             ))}
           </tbody></table>
           <a className="link" href="#/machines">View all</a>
@@ -58,12 +61,12 @@ export default function Dashboard({ filters, role, pending, resolve }) {
         <section>
           <h2 className="section">Pending your approval <span className="tag">{pending.length}</span><a className="link" href="#/approvals">Open queue</a></h2>
           <ul className="approvals" aria-live="polite">
-            {APPROVALS.map((a) => pending.includes(a) && (
-              <li key={a.id}>
-                <div><b>{a.machine} · {a.val}</b><small>{a.who} · {a.shift} · {a.time}</small></div>
+            {pending.map(({ id, by, at, row }) => (
+              <li key={id}>
+                <div><b>{name(row.asset_id)} · {n1(row.quantity)} {row.unit}</b><small>{by} · Shift {row.shift} · {at}</small></div>
                 <span>
-                  <button className="ghost" onClick={() => resolve(a.id, 'rejected')}>Reject</button>
-                  <button className="btn" onClick={() => resolve(a.id, 'approved')}>Approve</button>
+                  <button className="ghost" onClick={() => resolve(id, 'rejected')}>Reject</button>
+                  <button className="btn" onClick={() => resolve(id, 'approved')}>Approve</button>
                 </span>
               </li>
             ))}
@@ -82,32 +85,32 @@ export default function Dashboard({ filters, role, pending, resolve }) {
 
 function Gauge({ pct, bench, label, sub }) {
   const length = Math.PI * 54
-  const color = pct >= bench ? '#2fbf78' : pct >= bench - 12 ? '#e0a82e' : '#e58a72'
-  const angle = Math.PI * (1 - bench / 100)
+  const value = Math.min(100, pct ?? 0)
+  const color = value >= bench - 2 ? '#2fbf78' : value >= bench - 15 ? '#e0a82e' : '#e58a72'
   const arc = { d: 'M12 70 A54 54 0 0 1 120 70', fill: 'none', strokeWidth: 9, strokeLinecap: 'round' }
+  const shown = pct === null ? 'n/a' : `${pct}%`
   return (
     <figure className="gauge">
-      <svg viewBox="0 0 132 84" role="img" aria-label={`${label} ${pct}%, target ${bench}%`}>
+      <svg viewBox="0 0 132 84" role="img" aria-label={`${label} ${shown}`}>
         <path {...arc} stroke="rgba(255,255,255,.12)" />
-        <path {...arc} stroke={color} strokeDasharray={`${(length * pct) / 100} ${length}`} />
-        <circle cx={66 + 54 * Math.cos(angle)} cy={70 - 54 * Math.sin(angle)} r="3.4" fill="#fff" />
-        <text x="66" y="62" textAnchor="middle">{pct}%</text>
+        <path {...arc} stroke={color} strokeDasharray={`${(length * value) / 100} ${length}`} />
+        <text x="66" y="62" textAnchor="middle">{shown}</text>
       </svg>
       <figcaption>{label}<b>{sub}</b></figcaption>
     </figure>
   )
 }
 
-function Stat({ label, value, unit, note }) {
-  return <div className="card stat"><p className="muted">{label}</p><p className="value">{value} <small>{unit}</small></p><p className="trend">{note}</p></div>
+function Stat({ label, value, unit }) {
+  return <div className="card stat"><p className="muted">{label}</p><p className="value">{value} <small>{unit}</small></p></div>
 }
 
-function Trend() {
+function Trend({ trend }) {
   const canvas = useRef(null)
   useEffect(() => {
     const chart = new Chart(canvas.current, {
       type: 'bar',
-      data: { labels: TREND.months, datasets: TREND.scopes.map((s) => ({ label: s.label, data: s.data, backgroundColor: s.color })) },
+      data: { labels: trend.map((t) => month(t.month)), datasets: SCOPE_COLORS.map((color, i) => ({ label: `Scope ${i + 1}`, data: trend.map((t) => Number(t.scopes[i].toFixed(1))), backgroundColor: color })) },
       options: {
         responsive: true, maintainAspectRatio: false, interaction: { intersect: false, mode: 'index' },
         animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
@@ -116,6 +119,6 @@ function Trend() {
       },
     })
     return () => chart.destroy()
-  }, [])
-  return <div className="chart"><canvas ref={canvas} role="img" aria-label="Monthly emissions by scope, April to March, falling from 190 to 173 tCO2e" /></div>
+  }, [trend])
+  return <div className="chart"><canvas ref={canvas} role="img" aria-label={`Monthly emissions by scope: ${trend.map((t) => `${month(t.month)} ${n0(t.scopes.reduce((a, b) => a + b))} tonnes`).join(', ')}`} /></div>
 }

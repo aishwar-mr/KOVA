@@ -42,39 +42,89 @@ for (const width of [1280, 360]) {
     await page.close()
   }
 }
-// Demo flow: sign in, filter, approve, reload, switch role.
+// Demo flow: sign in, filter, approve, upload each file type, sensor feed, switch role.
 for (const width of [1280, 360]) {
   const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: 'reduce' }) // no chart animation in screenshots
   const problems = []
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
   page.on('pageerror', (e) => problems.push(e.message))
+  page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`))
   const expect = (ok, what) => ok || problems.push(what)
-  const total = () => page.getByTestId('total').textContent()
+  const total = async () => Number((await page.getByTestId('total').textContent()).replaceAll(',', ''))
   const rows = () => page.getByRole('button', { name: 'Approve' }).count()
   const fits = async (view) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow on ${view}`)
   const shot = (name) => page.screenshot({ path: `.screenshots/${width}-${name}.png`, fullPage: true })
+  const menu = async () => { if (width < 820) await page.getByRole('button', { name: 'Menu' }).click() }
+  const go = async (name) => { await menu(); await page.getByRole('link', { name }).first().click() }
+  const importRows = async (count) => {
+    await page.getByRole('button', { name: `Import ${count} rows` }).click({ timeout: 15000 })
+    await page.getByText(`Imported ${count} rows`).waitFor({ timeout: 3000 })
+  }
   try {
+    await page.goto(base, { waitUntil: 'networkidle' })
+    const advertised = Number((await page.locator('.big').textContent()).split(' ')[0])
     await page.goto(`${base}app/`, { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'Enter plant' }).click()
-    expect((await total()) === '189.3', 'wrong monthly total')
+    await page.getByTestId('total').waitFor()
+    const start = await total()
+    expect(start === advertised, `landing shows ${advertised}, dashboard ${start}`)
     await fits('dashboard')
     await shot('dashboard')
-    await page.getByLabel('Period').selectOption('This quarter')
-    expect((await total()) === '586.8', `period filter gave ${await total()}`)
+    await page.getByLabel('Period').selectOption('Financial year')
+    expect((await total()) > start * 8, 'financial year filter')
+    await page.getByLabel('Period').selectOption('This month')
+    await page.getByLabel('Job').selectOption('JOB-2291')
+    expect((await total()) < start / 2, 'job filter')
+    await page.getByLabel('Job').selectOption('')
     expect((await rows()) === 4, 'expected 4 approvals')
     await page.getByRole('button', { name: 'Approve' }).first().click()
+    const approved = await total()
+    expect(approved > start, 'approval did not raise the total')
     await page.reload({ waitUntil: 'networkidle' })
-    expect((await rows()) === 3, 'approval did not persist')
+    await page.getByTestId('total').waitFor()
+    expect((await rows()) === 3 && (await total()) === approved, 'approval did not persist')
+
+    await go('Data input')
+    const picker = page.getByLabel('Choose a file')
+    for (const type of ['csv', 'xlsx', 'pdf']) {
+      await picker.setInputFiles(`public/data/upload-examples/example.${type}`)
+      await page.getByText('4 valid rows, 0 with problems').waitFor({ timeout: 15000 })
+      await importRows(4)
+    }
+    await picker.setInputFiles('public/data/upload-examples/example.csv')
+    await page.getByText('0 valid rows, 4 with problems').waitFor({ timeout: 5000 })
+    expect(await page.getByRole('button', { name: 'Import 0 rows' }).isDisabled(), 'duplicates importable')
+    await picker.setInputFiles({ name: 'broken.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('not a workbook') })
+    await page.getByText('Could not read this input').waitFor({ timeout: 5000 })
+    await fits('file upload')
+    await shot('upload')
+
+    await page.getByRole('button', { name: 'Sensor feed' }).click()
+    await page.getByRole('button', { name: 'Simulate missing readings' }).click()
+    await page.getByRole('button', { name: /^Import [1-9]\d* rows/ }).click()
+    await page.getByText(/^Imported \d+ rows/).first().waitFor()
+    expect(Number(await page.getByTestId('imported-iot').textContent()) > 0, 'no sensor rows')
+    expect((await page.getByTestId('imported-manual').textContent()) === '12', 'expected 12 file rows')
+    await fits('sensor feed')
+    await shot('sensor')
+
+    await go('Dashboard')
+    await page.reload({ waitUntil: 'networkidle' })
+    await page.getByTestId('total').waitFor()
+    expect((await total()) > approved, 'imports did not raise the total after reload')
+    await menu()
+    await page.getByRole('button', { name: 'Reset demo data' }).click()
+    if (width < 820) await menu()
+    expect((await total()) === start && (await rows()) === 4, 'reset failed')
+
     await page.getByRole('button', { name: 'Operator', exact: true }).click()
     expect((await rows()) === 0, 'operator can approve')
-    await shot('operator')
-    if (width < 820) await page.getByRole('button', { name: 'Menu' }).click()
-    await page.getByRole('link', { name: 'My machines' }).click()
+    await go('Enter data')
     await page.getByText('coming in a later build step').waitFor({ timeout: 3000 })
-    await fits('placeholder')
-    if (width < 820) await page.getByRole('button', { name: 'Menu' }).click()
+    expect((await page.getByLabel('Choose a file').count()) === 0, 'operator can upload')
+    await menu()
     await page.getByRole('button', { name: 'Sign out' }).click()
-    expect(await page.getByRole('button', { name: 'Enter plant' }).isVisible(), 'sign out failed')
+    await page.getByRole('button', { name: 'Enter plant' }).waitFor({ timeout: 3000 })
   } catch (e) {
     problems.push(e.message.split('\n')[0])
   }

@@ -106,3 +106,19 @@ td:last-child{text-align:right;white-space:nowrap}
 }
 @media(max-width:480px){.stats{grid-template-columns:repeat(2,1fr);gap:10px}.value{font-size:22px}
   .filters{display:grid;grid-template-columns:1fr 1fr;width:100%}.filters label{display:grid;gap:0}.filters select{width:100%;min-width:0}.big{font-size:44px}.cluster{padding:20px}}
+
+.loading{padding:60px 20px;text-align:center}
+.delta.up{background:rgba(180,71,46,.2);color:#e58a72}
+.tabs{display:flex;gap:6px;width:fit-content;padding:4px;border-radius:10px;background:var(--line-2)}
+.tabs button{border:0;border-radius:7px;padding:8px 16px;background:none;font:500 13px var(--sans);color:var(--muted);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--surface);color:var(--text)}
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.drop{display:grid;gap:10px;justify-items:center;padding:26px;border:1.6px dashed var(--line);border-radius:11px;font-weight:600}
+.drop input{max-width:100%}
+textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:8px;font:12px ui-monospace,monospace}
+.problem{color:var(--rust);font-weight:600}
+.errors{padding-left:18px;font-size:12.5px;color:var(--rust);overflow-wrap:anywhere}
+.status:empty{display:none}
+.scroll{overflow-x:auto}
+.scroll th,.scroll td{white-space:nowrap;padding-right:14px;text-align:left;width:auto}

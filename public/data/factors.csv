@@ -1,0 +1,7 @@
+activity_type,label,unit,scope,kgco2e_per_unit,status,source
+electricity,Purchased electricity,kWh,2,0.71,sourced,"CEA CO2 Baseline Database v21.0 (FY 2024-25 grid average)"
+diesel,Diesel,L,1,2.66155,secondary,"UK DESNZ 100% mineral diesel (via third-party table; check workbook)"
+lpg,LPG,kg,1,2.93936,secondary,"UK DESNZ LPG (via third-party table; check workbook)"
+steel,Raw material (steel),kg,3,2,placeholder,"Not sourced: replace with supplier figure"
+freight_road,Inbound road freight,tkm,3,0.1,placeholder,"Not sourced: replace"
+commute,Employee commute,pkm,3,0.1,placeholder,"Not sourced: replace"
