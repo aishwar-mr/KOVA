@@ -148,8 +148,8 @@ function Login({ onEnter }) {
       <div className="login-brand">
         <Brand href="../" />
         <div>
-          <p className="kicker">Carbon intelligence for manufacturing MSMEs</p>
-          <h2>Measure every machine. Report to every standard.</h2>
+          <p className="kicker">Smart Fibre Recovery System</p>
+          <h2>Scan. Trace. Reclaim.</h2>
         </div>
         <p className="muted">Prototype running on synthetic sample data.</p>
       </div>

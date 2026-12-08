@@ -14,29 +14,29 @@ createRoot(document.getElementById('root')).render(
       <main>
         <div className="dark hero">
           <div className="wrap">
-            <p className="kicker">Carbon intelligence for manufacturing MSMEs</p>
-            <h1>Measure every machine. Report to every standard.</h1>
-            <p className="lead">Turn shop-floor bills and ERP data into Scope 1–3 emissions, machine-level efficiency benchmarks, and BRSR &amp; CSRD reports.</p>
+            <p className="kicker">Smart Fibre Recovery System</p>
+            <h1>Scan. Trace. Reclaim.</h1>
+            <p className="lead">KOVA gives mattresses and heavy soft furnishings a digital product passport that follows them from the factory to recovery and recycling.</p>
             <a className="btn" href="app/">Open demo</a>
             <ul className="highlights">
-              <li><b>Scope 1–3</b>Full inventory coverage</li>
-              <li><b>BRSR · CSRD</b>Report templates</li>
-              <li><b>Per-machine</b>Footprint &amp; efficiency</li>
+              <li><b>Passport</b>What it is made of</li>
+              <li><b>Tracker</b>Where it was last seen</li>
+              <li><b>Recovery</b>How to recycle it</li>
             </ul>
           </div>
         </div>
         <section className="wrap block" id="features">
-          <h2>What it does</h2>
+          <h2>One record, factory to recycler</h2>
           <div className="cards">
-            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3"/></svg><h3>Machine footprint</h3><p>Emissions and efficiency against benchmark for each machine.</p></article>
-            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c8-1 14-6 15-16C9 4 3 10 4 20zM8 16l7-7"/></svg><h3>Scope 1–3 inventory</h3><p>Direct, purchased-energy and value-chain emissions in one view.</p></article>
-            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><h3>Recommendations</h3><p>Reduction opportunities ranked by impact, cost and payback.</p></article>
-            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v16H6zM14 2v4h4"/></svg><h3>Compliance reports</h3><p>BRSR, CSRD and carbon footprint report templates.</p></article>
+            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/></svg><h3>Scan</h3><p>A digital product passport on every item: composition, flammability, care, warranty and take-back.</p><p className="status">In development</p></article>
+            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 22c5-5 7-8.5 7-12a7 7 0 0 0-14 0c0 3.500 2 7 7 12z"/></svg><h3>Trace</h3><p>A motion-triggered tag reports where a product was last seen after sale, with consent recorded at purchase.</p><p className="status">In development</p></article>
+            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg><h3>Reclaim</h3><p>Recyclers see dyes, processes, chemical makeup and parts, so each item can be taken apart and recycled responsibly.</p><p className="status">In development</p></article>
+            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><h3>Measure</h3><p>Energy, carbon and product footprint from the factory floor.</p><p className="status">In the demo today, on machining sample data</p></article>
           </div>
         </section>
         <section className="wrap block preview" id="preview">
           <h2>A look at the dashboard</h2>
-          <p className="note">March 2026, synthetic sample data for an illustrative plant.</p>
+          <p className="note">March 2026, synthetic sample data from an illustrative machining plant. Textile data comes next.</p>
           <div className="panel dark">
             <div>
               <p className="note">Net carbon footprint</p>
@@ -73,6 +73,6 @@ createRoot(document.getElementById('root')).render(
           </form>
         </section>
       </main>
-      <footer className="dark"><div className="wrap">Karbon Shunya is a prototype. Figures shown are illustrative.</div></footer>
+      <footer className="dark"><div className="wrap">KOVA is a prototype. Figures shown are illustrative.</div></footer>
   </>,
 )

@@ -1,6 +1,6 @@
-# Karbon Shunya
+# KOVA | Scan. Trace. Reclaim.
 
-Carbon intelligence prototype for manufacturing MSMEs. React + Vite, hosted on GitHub Pages.
+Smart Fibre Recovery System prototype: product passports and recovery for soft furnishings. React + Vite, hosted on GitHub Pages.
 
     npm install
     npx playwright install chromium   # once, for the checks
