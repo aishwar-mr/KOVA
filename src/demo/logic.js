@@ -57,7 +57,7 @@ export function summary(rows, model, filters) {
     const timed = own.filter((r) => r.output_qty > 0 && r.activity_type === m.activity_type)
     const used = timed.reduce((a, r) => a + r.quantity, 0)
     const ideal = timed.reduce((a, r) => a + r.output_qty * m.benchmark_per_unit, 0)
-    return { ...m, t: total(own), efficiency: used ? Math.round((ideal / used) * 100) : null }
+    return { ...m, t: operational(own), efficiency: used ? Math.round((ideal / used) * 100) : null }
   })
   const rated = perMachine.filter((m) => m.efficiency !== null)
 
@@ -167,13 +167,13 @@ export function parseState(raw) {
   const clean = { role: null, resolved: {}, added: [], submitted: [], track: [] }
   try {
     const s = JSON.parse(raw)
-    if (s?.role === 'admin' || s?.role === 'operator') clean.role = s.role
+    if (['admin', 'operator', 'manufacturer'].includes(s?.role)) clean.role = s.role
     for (const [id, how] of Object.entries(s?.resolved ?? {})) {
       if (how === 'approved' || how === 'rejected') clean.resolved[id] = how
     }
     if (Array.isArray(s?.added)) clean.added = s.added
     if (Array.isArray(s?.submitted)) clean.submitted = s.submitted
-    if (Array.isArray(s?.track)) clean.track = s.track.filter((e) => typeof e?.serial === 'string' && TYPES.includes(e.type) && Number.isFinite(e.at))
+    if (Array.isArray(s?.track)) clean.track = s.track.filter((e) => typeof e?.serial === 'string' && TYPES.includes(e.type) && Number.isFinite(e.at) && (e.type !== 'report' || (Math.abs(e.lat) <= 90 && Math.abs(e.lng) <= 180)))
   } catch { /* corrupt storage: start fresh */ }
   return clean
 }

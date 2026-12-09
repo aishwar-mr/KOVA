@@ -16,7 +16,7 @@ createRoot(document.getElementById('root')).render(
           <div className="wrap">
             <p className="kicker">Smart Fibre Recovery System</p>
             <h1>Scan. Trace. Reclaim.</h1>
-            <p className="lead">KOVA gives mattresses and heavy soft furnishings a digital product passport that follows them from the factory to recovery and recycling. Designed around Indian reporting, with EU export needs in mind.</p>
+            <p className="lead">KOVA gives mattresses and heavy soft furnishings a digital product passport that follows them from the factory to recovery and recycling. Aimed at the reporting needs of Indian manufacturers, with EU export in mind. A prototype, not a compliance tool.</p>
             <a className="btn" href="app/">Open demo</a>
             <ul className="highlights">
               <li><b>Passport</b>What it is made of</li>
@@ -45,7 +45,7 @@ createRoot(document.getElementById('root')).render(
                 <div><dt><i style={{ background: 'var(--rust)' }}></i>Scope 1</dt><dd>13.4</dd></div>
                 <div><dt><i style={{ background: 'var(--amber)' }}></i>Scope 2</dt><dd>24.8</dd></div>
               </dl>
-              <p className="note">Scope 3 estimate, not included: 251.9 tCO₂e</p>
+              <p className="note">Scope 3 estimate, not included: 251.9 tCO₂e (placeholder-based)</p>
             </div>
             <table>
               <caption>Top emitters</caption>

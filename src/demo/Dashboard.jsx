@@ -8,7 +8,7 @@ import { Plot } from './charts.jsx'
 
 export default function Dashboard({ data, model, filters, role, resolve, lca }) {
   const s = useMemo(() => summary(data.rows, model, filters), [data, model, filters])
-  const stages = useMemo(() => ({ type: 'bar', data: { labels: s.stages.map((x) => x.name), datasets: [{ label: 'tCO₂e', data: s.stages.map((x) => Number(x.t.toFixed(2))), backgroundColor: '#157a52' }] },
+  const stages = useMemo(() => ({ type: 'bar', data: { labels: s.stages.map((x) => x.name), datasets: [{ label: 'tCO₂e', data: s.stages.map((x) => Number(x.t.toFixed(2))), backgroundColor: '#0e5e55' }] },
     options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } } }), [s])
   // Product footprint: the batches whose month falls in the period, materials included.
   const products = useMemo(() => {
@@ -37,9 +37,9 @@ export default function Dashboard({ data, model, filters, role, resolve, lca }) 
               <div key={i}><dt><i style={{ background: SCOPE_COLORS[i] }} />Scope {i + 1}</dt><dd>{n1(v)}</dd></div>
             ))}
           </dl>
-          <p className="lbl s3"><i style={{ background: SCOPE_COLORS[2] }} />Scope 3 estimate, not included above: <b data-testid="scope3">{n1(s.s3)}</b> tCO₂e (materials, freight, commute; several factors are placeholders)</p>
+          <p className="lbl s3"><i style={{ background: SCOPE_COLORS[2] }} />Scope 3 estimate, not included above: <b data-testid="scope3">{n1(s.s3)}</b> tCO₂e (materials, freight, commute; placeholder-based, not for reporting)</p>
         </div>
-        <Gauge pct={s.efficiency} bench={100} label="Fleet efficiency" sub="100% = benchmark" />
+        <Gauge pct={s.efficiency} bench={100} label="Fleet efficiency" sub="100% = sample benchmark" />
         <Gauge pct={s.completeness} bench={98} label="Data completeness" sub={`${pending.length} pending`} />
       </section>
 
@@ -47,7 +47,7 @@ export default function Dashboard({ data, model, filters, role, resolve, lca }) 
         <Stat label="Electricity used" value={n0(s.energy)} unit="kWh" />
         <Stat label="Intensity, Scope 1+2" value={s.intensity === null ? 'n/a' : s.intensity.toFixed(2)} unit="tCO₂e/₹ lakh" />
         <Stat label="Avg efficiency" value={s.efficiency ?? 'n/a'} unit="%" />
-        <Stat label="Below 92% of benchmark" value={s.below} unit="machines" />
+        <Stat label="Below 92% of sample benchmark" value={s.below} unit="machines" />
       </div>
 
       <div className="two">
@@ -70,7 +70,7 @@ export default function Dashboard({ data, model, filters, role, resolve, lca }) 
 
       <section className="card">
         <h2>Carbon by product</h2>
-        <p className="muted">Cradle-to-gate kgCO₂e per mattress for the period's batches. <b>A product footprint includes materials</b> (a Scope 3 estimate), so it is larger than the factory share. Machine, shift and job filters do not apply.</p>
+        <p className="muted">Cradle-to-gate kgCO₂e per mattress for the period's batches. <b>A product footprint includes materials</b> (a Scope 3 estimate), so it is larger than the factory share. These figures rest on placeholder and international stand-in emission factors. Machine, shift and job filters do not apply.</p>
         {products ? (
           <div className="scroll"><table>
             <thead><tr>{['Product', 'Mattresses', 'Per mattress', 'of which materials', 'of which factory'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
@@ -128,7 +128,7 @@ export default function Dashboard({ data, model, filters, role, resolve, lca }) 
 function Gauge({ pct, bench, label, sub }) {
   const length = Math.PI * 54
   const value = Math.min(100, pct ?? 0)
-  const color = value >= bench - 2 ? '#2fbf78' : value >= bench - 15 ? '#e0a82e' : '#e58a72'
+  const color = value >= bench - 2 ? '#5fd3bf' : value >= bench - 15 ? '#d9a21b' : '#ff7a80'
   const arc = { d: 'M12 70 A54 54 0 0 1 120 70', fill: 'none', strokeWidth: 9, strokeLinecap: 'round' }
   const shown = pct === null ? 'n/a' : `${pct}%`
   return (

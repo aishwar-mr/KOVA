@@ -16,16 +16,16 @@ const csv = (file, header, rows) =>
 // rated_kw: installed motor load, a sample estimate. Gas ovens have none.
 const ratedKw = { 'FOM-01': 15, 'FOM-02': 18, 'CUT-03': 11, 'SPR-04': 13, 'QLT-05': 15, 'ADH-06': 5.5, 'TAP-07': 7.5, 'PCK-08': 7.5, 'CMP-09': 37 }
 const machines = [
-  ['FOM-01', 'Slabstock foam pouring line', 'Foaming', 'electricity', 'kg foam', 6000, 25000, 0.9, '#157a52'],
-  ['FOM-02', 'Foam curing exhaust and scrubber', 'Foaming', 'electricity', 'kg foam', 4000, 25000, 0.84, '#0f9e6e'],
-  ['CUT-03', 'CNC foam contour cutter', 'Cutting', 'electricity', 'm2', 3500, 28000, 0.92, '#c0851a'],
-  ['SPR-04', 'Pocket spring coiler', 'Spring unit', 'electricity', 'springs', 5500, 800000, 0.87, '#b4472e'],
-  ['QLT-05', 'Multi-needle quilting machine', 'Quilting', 'electricity', 'm2', 6000, 20000, 0.86, '#2f7f9e'],
-  ['ADH-06', 'Adhesive spray and lamination', 'Assembly', 'electricity', 'units', 2200, 3000, 0.93, '#7a5cb4'],
-  ['TAP-07', 'Tape edge machine', 'Closing', 'electricity', 'units', 2000, 3000, 0.95, '#c94f7c'],
-  ['PCK-08', 'Compression and roll packing', 'Packing', 'electricity', 'pcs', 2800, 3000, 0.91, '#5b7a2e'],
-  ['CMP-09', 'Screw air compressor', 'Utilities', 'electricity', 'm3', 7000, 58000, 0.8, '#4a5a66'],
-  ['OVN-10', 'Gas-fired thermobond wadding oven', 'Wadding', 'png', 'kg wadding', 5200, 18000, 0.82, '#8a4b2a'],
+  ['FOM-01', 'Slabstock foam pouring line', 'Foaming', 'electricity', 'kg foam', 6000, 25000, 0.9, '#0e5e55'],
+  ['FOM-02', 'Foam curing exhaust and scrubber', 'Foaming', 'electricity', 'kg foam', 4000, 25000, 0.84, '#c4122f'],
+  ['CUT-03', 'CNC foam contour cutter', 'Cutting', 'electricity', 'm2', 3500, 28000, 0.92, '#d9a21b'],
+  ['SPR-04', 'Pocket spring coiler', 'Spring unit', 'electricity', 'springs', 5500, 800000, 0.87, '#7b4b94'],
+  ['QLT-05', 'Multi-needle quilting machine', 'Quilting', 'electricity', 'm2', 6000, 20000, 0.86, '#2f6fb0'],
+  ['ADH-06', 'Adhesive spray and lamination', 'Assembly', 'electricity', 'units', 2200, 3000, 0.93, '#8a4b08'],
+  ['TAP-07', 'Tape edge machine', 'Closing', 'electricity', 'units', 2000, 3000, 0.95, '#3f8f84'],
+  ['PCK-08', 'Compression and roll packing', 'Packing', 'electricity', 'pcs', 2800, 3000, 0.91, '#a3162b'],
+  ['CMP-09', 'Screw air compressor', 'Utilities', 'electricity', 'm3', 7000, 58000, 0.8, '#5a6b78'],
+  ['OVN-10', 'Gas-fired thermobond wadding oven', 'Wadding', 'png', 'kg wadding', 5200, 18000, 0.82, '#b8860b'],
 ].map(([asset_id, name, type, activity_type, output_unit, monthly, volume, achieved, color]) =>
   ({ asset_id, name, type, activity_type, output_unit, benchmark_per_unit: Number(((monthly * achieved) / volume).toPrecision(3)), color, monthly, achieved, rated_kw: ratedKw[asset_id] }))
 
@@ -93,7 +93,7 @@ const process_ = [
 const factors = [
   ['electricity', 'Purchased electricity', 'kWh', 2, 0.675, 'CEA-v22.0', 'sourced', 'India: CEA CO2 Baseline Database v22.0 (FY 2025-26 weighted average)'],
   ['png', 'Piped natural gas', 'SCM', 1, 2.02, 'IPCC-2006', 'secondary', 'International stand-in: IPCC 2006 default at 36 MJ per m3 (via third-party table)'],
-  ['diesel', 'Diesel (backup generator)', 'L', 1, 2.651, 'BEE-CCTS', 'secondary', 'India: BEE 74.1 tCO2 per TJ (CO2 only) with IPCC 43 GJ per t and assumed 0.832 kg per L'],
+  ['diesel', 'Diesel (backup generator)', 'L', 1, 2.651, 'BEE-sample', 'secondary', 'India: BEE 74.1 tCO2 per TJ (CO2 only) with IPCC 43 GJ per t and assumed 0.832 kg per L'],
   ['lpg', 'LPG (forklifts)', 'kg', 1, 2.93936, 'DESNZ-2026', 'secondary', 'International stand-in: UK DESNZ LPG (via third-party table; check workbook)'],
   ['water', 'Water supply', 'kL', 3, 0.1913, 'DESNZ-2025', 'secondary', 'International stand-in: UK DESNZ water supply (via Climatiq listing)'],
   ['pu_foam', 'PU foam', 'kg', 3, 3.75, 'EUROPUR-2025', 'secondary', 'International stand-in: Midpoint of 2.5-5.0 quoted by EUROPUR'],
@@ -202,12 +202,12 @@ const passport = products.map((p, i) => {
   const n = String(i + 1).padStart(4, '0')
   return { product_id: p.product_id, category: 'Mattress', fr_rating: 'Sample flammability test, illustrative result (not a certified rating)',
     fr_treatment: 'Organophosphorus flame retardant finish on the ticking, about 8% on fabric weight, applied by the fabric supplier',
-    bis_licence: `IS 13489 (voluntary). Licence no. SAMPLE-${n} (fictitious)`, fibre_composition: 'Polyester 100% (ticking)',
+    bis_licence: `Sample licence reference SAMPLE-${n} (fictitious)`, fibre_composition: 'Polyester 100% (ticking)',
     gsm: tick.match(/(\d+) GSM/)[1], weave: /jacquard/i.test(tick) ? 'Knit jacquard' : /damask/i.test(tick) ? 'Woven damask' : 'Knit',
     dye_certificate: `Dye safety certificate DSC-SAMPLE-${n} (fictitious)`, chemical_certificate: `Chemical safety certificate CSC-SAMPLE-${n} (fictitious)`,
     care: 'Spot clean with a damp cloth and mild soap, air the mattress regularly and rotate it every three months.',
     warranty_years: [10, 7, 8][i], expected_life_years: [10, 8, 9][i],
-    epr_status: 'Voluntary take-back; no mandatory mattress EPR rule found (check current rules)',
+    epr_status: 'Voluntary take-back programme run by the maker (sample text, not legal advice)',
     take_back: 'Contact the seller to book a collection when the mattress reaches end of life; the plant takes it back for dismantling',
     recyclability: `${Math.round((rec / mass) * 100)}% of mass recoverable (estimate)`, buyback_note: 'Buyback value not set in this sample',
     provenance_cluster: 'Maharashtra, India' }

@@ -25,7 +25,7 @@ for (const width of [1280, 360]) {
       if (document.documentElement.scrollWidth > innerWidth) out.push('horizontal overflow')
       if ([...document.images].some((i) => !i.naturalWidth)) out.push('broken image')
       const hero = document.querySelector('.hero')
-      if (hero && getComputedStyle(hero).backgroundColor !== 'rgb(18, 33, 28)') out.push('hero lost its dark background')
+      if (hero && getComputedStyle(hero).backgroundColor !== 'rgb(29, 26, 24)') out.push('hero lost its dark background')
       const cta = document.querySelector('header nav .btn')
       if (cta && innerWidth - cta.getBoundingClientRect().right < 20) out.push('header button touches the edge')
       for (const a of document.querySelectorAll('a[href]')) {
@@ -164,9 +164,18 @@ for (const width of [1280, 360]) {
     await page.getByRole('link', { name: '1 movement alerts' }).waitFor({ timeout: 3000 })
     await fits('tracking')
     await shot('tracking')
-    await page.getByRole('button', { name: /^Withdraw consent/ }).click()
-    await page.getByText('No consent: no location is recorded or shown.').waitFor({ timeout: 3000 })
+    expect((await page.getByTestId('consent-line').textContent()).includes('Opted in'), 'consent record missing')
+    // a pasted device report adds a position; an opted-out mattress discards it
+    await page.getByRole('button', { name: 'Fill an example' }).click()
+    await page.getByRole('button', { name: 'Add report' }).click()
+    await page.getByText('New position reported (device report)').waitFor({ timeout: 3000 })
+    await page.getByRole('button', { name: /^Record opt-out/ }).click()
+    await page.getByText('Not opted in: no location is recorded or shown.').waitFor({ timeout: 3000 })
     expect(await move.isDisabled(), 'movement allowed without consent')
+    await page.getByRole('button', { name: 'Fill an example' }).click()
+    await page.getByRole('button', { name: 'Add report' }).click()
+    await page.getByText('has not opted in, so the report is discarded').waitFor({ timeout: 3000 })
+    await page.getByRole('button', { name: 'Record opt-in' }).click()
     await go('Dashboard')
 
     // Passport: admin sees both QR codes; the public URL works signed out and hides the full record.
@@ -174,6 +183,7 @@ for (const width of [1280, 360]) {
     await page.locator('.qr svg').nth(1).waitFor({ timeout: 5000 })
     expect((await page.locator('.qr svg').count()) === 2, 'expected two QR codes')
     await page.getByText('Bill of materials').waitFor()
+    await page.getByTestId('passport-consent').waitFor({ timeout: 3000 })
     await fits('passport')
     await shot('passport')
     const serial = await page.getByLabel('Serial').inputValue()
@@ -184,6 +194,15 @@ for (const width of [1280, 360]) {
     expect(await pub.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow on consumer passport')
     await pub.screenshot({ path: `.screenshots/${width}-consumer.png`, fullPage: true })
     await pub.close()
+    // Manufacturer: manufacturing pages and the full passport, but no dashboard, approvals or consent record.
+    await page.getByRole('button', { name: 'Manufacturer', exact: true }).click()
+    await menu()
+    expect((await page.getByRole('link', { name: 'Process view' }).count()) > 0 && (await page.getByRole('link', { name: 'Approvals' }).count()) === 0, 'manufacturer navigation')
+    if (width < 820) await menu()
+    await go('Passport')
+    await page.getByText('Bill of materials').waitFor({ timeout: 5000 })
+    expect((await page.getByTestId('passport-consent').count()) === 0, 'manufacturer sees consent')
+    await page.getByRole('button', { name: 'Admin', exact: true }).click()
     await go('Dashboard')
 
     await page.getByRole('button', { name: 'Approve' }).first().click()

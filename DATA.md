@@ -58,6 +58,14 @@ Replace the CSVs in `public/data/` with files in the same format, then run `npm 
 
 To regenerate the sample: `npm run data` (overwrites `public/data/`).
 
+## Limits of this sample
+
+Water is recorded for the whole plant, not per batch, and there is no steam line (gas heats the wadding oven directly). "My machines" for the Operator lists every machine.
+
+## Tracking reports
+
+A device report reaches the plant as one JSON object: `serial`, `device_id`, `source` (apple or google), `lat`, `lng`, `seen_at` (ISO date-time), and optionally `accuracy_m`, `received_at`, `activity_s`, `battery_pct`. Paste one in Tracking > Add a device report; it is validated in `src/track/report.js`. Reports for a mattress that has not opted in are discarded. Consent is collected offline (signed letter in store, or an email reply after an online purchase) and recorded by the admin; the public site has no consent control.
+
 ## Calculations
 
 - Energy audit: gap = benchmark energy ÷ actual energy − 1; motor loading = average kW while running ÷ rated_kw. Findings are rule-based (more than 8% above benchmark; loading under 50% or over 90%) and need checking on site.

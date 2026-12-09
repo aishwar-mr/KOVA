@@ -16,7 +16,7 @@ export default function Machines({ data, model, filters }) {
   }, [data, model, filters])
   return (
     <>
-      <p className="note"><b>Synthetic sample data</b> · {day(s.range.from)} to {day(s.range.to)} · the black tick marks the benchmark (100%)</p>
+      <p className="note"><b>Synthetic sample data</b> · {day(s.range.from)} to {day(s.range.to)} · the black tick marks the sample benchmark (100%)</p>
       <div className="two">
         {s.machines.map((m) => {
           const unit = model.factors.find((f) => f.activity_type === m.activity_type).unit
@@ -27,7 +27,7 @@ export default function Machines({ data, model, filters }) {
               <header>
                 <i style={{ background: m.color }} />
                 <div><h2>{m.name}</h2><p className="muted">{m.type} · {m.asset_id}</p></div>
-                <span className={`gap ${level}`}>{gap === null ? 'no output data' : `${gap > 0 ? '+' : ''}${gap}% vs benchmark`}</span>
+                <span className={`gap ${level}`}>{gap === null ? 'no output data' : `${gap > 0 ? '+' : ''}${gap}% vs sample benchmark`}</span>
               </header>
               <div className="figures">
                 <div><p className="value" style={{ color: m.color }}>{n1(m.t)} <small>tCO₂e</small></p><p className="muted">{n0(used[`${m.asset_id}|${m.activity_type}`] ?? 0)} {unit}</p></div>

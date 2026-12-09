@@ -30,7 +30,7 @@ export function Consumer({ serial, base }) {
 }
 
 // Admin view: everything, plus both QR codes and print labels.
-export default function Passport({ data, lca, serial: initial, units }) {
+export default function Passport({ data, lca, serial: initial, units, tags = [], showConsent }) {
   const serial = initial || units[0]?.serial
   const u = units.find((x) => x.serial === serial)
   const wo = lca.orders.find((w) => w.wo_id === u?.wo_id)
@@ -52,6 +52,12 @@ export default function Passport({ data, lca, serial: initial, units }) {
         <figure><Qr url={links.consumer} label="Consumer QR (public)" /><figcaption><b>Consumer QR (public)</b><small>{u.serial}</small></figcaption></figure>
         <figure><Qr url={links.full} label="Full passport QR (sign-in)" /><figcaption><b>Full passport QR (sign-in)</b><small>{u.serial}</small></figcaption></figure>
       </div>
+      {showConsent && (() => {
+        const tag = tags.find((t) => t.serial === u.serial)
+        return <div className="card"><h3>Tracking consent (admin only)</h3>
+          <p data-testid="passport-consent">{tag ? <><b>{tag.consentStatus}</b> · {tag.channel} · letter {tag.letter} · tag {tag.device}</> : 'No tag fitted to this mattress.'}</p>
+          <p className="muted">Consent is collected in store or by email, never on this site.</p></div>
+      })()}
       <div className="card"><h2>{product.name}</h2><Fields rows={fullFields(pp, product)} /></div>
       <div className="card"><h3>Bill of materials</h3>
         <ul className="history">{parts.map((b) => <li key={b.part}><span>{b.part}<small>{b.material}</small></span><b>{b.mass_kg_per_unit} kg</b></li>)}</ul></div>

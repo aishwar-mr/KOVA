@@ -3,7 +3,7 @@ import { auditCsv, circularity, computeBatch, fingerprint } from '../lca/engine.
 import { month, n0, n1 } from './format.js'
 
 const kg = (x) => (x >= 100 ? n0(x) : x.toFixed(x >= 10 ? 1 : 2))
-const STAGE_COLOR = { Materials: '#2f7f9e', 'Process energy': '#157a52', 'Facility overhead': '#c0851a' }
+const STAGE_COLOR = { Materials: '#2f6fb0', 'Process energy': '#0e5e55', 'Facility overhead': '#d9a21b' }
 const KEY_LABEL = { machine_hours: 'Machine-hours', mass: 'Output mass', economic: 'Economic value' }
 
 function download(name, text) {
@@ -115,7 +115,7 @@ function Detail({ result, lca }) {
       <dl className="lin">
         <dt>Boundary</dt><dd>Cradle-to-gate (materials + process + facility overhead)</dd>
         <dt>Allocation</dt><dd>Facility overhead by machine-hours</dd>
-        <dt>Emission factors</dt><dd>{result.lineage.factors.join(', ')}</dd>
+        <dt>Emission factors</dt><dd>{result.lineage.factors.map((f) => `${f}${lca.factor[f.split('@')[0]]?.status === 'placeholder' ? ' (placeholder)' : lca.factor[f.split('@')[0]]?.status === 'secondary' ? ' (stand-in)' : ''}`).join(', ')}</dd>
         <dt>Readings used</dt><dd>{result.lineage.reading_refs.length} tagged readings</dd>
         <dt>Fingerprint (SHA-256)</dt><dd className="hash">{hash ? <span data-testid="hash">{hash}</span> : 'computing…'}</dd>
       </dl>

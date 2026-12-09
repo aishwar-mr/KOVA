@@ -79,9 +79,9 @@ export default function App() {
   const addRows = (rows) => setSaved((s) => ({ ...s, added: [...data.imported, ...rows] }))
   const submit = (row) => setSaved((s) => ({ ...s, submitted: [...s.submitted,
     { id: `u${Date.now()}`, by: user.short, at: new Date().toLocaleString('sv-SE').slice(0, 16), row }] }))
-  const act = (tag, type) => {
-    const at = Date.now()
-    const events = record(saved.track, tag, type, at)
+  const act = (tag, type, extra) => {
+    const at = extra?.at ?? Date.now()
+    const events = record(saved.track, tag, type, at, extra && { lat: extra.lat, lng: extra.lng })
     const after = registry(units, events, at)
     if (alerts(after).length > raised.length) setToast(`${tag.serial} has moved to a new position`)
     setNow(at)
@@ -138,8 +138,8 @@ export default function App() {
           )}
           {saved.role === 'admin' && <a className="ghost bell" href="#/tracking" aria-label={`${raised.length} movement alerts`}>🔔 {raised.length}</a>}
           <div className="role-switch" role="group" aria-label="Demo: switch role">
-            {['admin', 'operator'].map((r) => (
-              <button key={r} aria-pressed={saved.role === r} onClick={() => setRole(r)}>{r === 'admin' ? 'Admin' : 'Operator'}</button>
+            {['admin', 'manufacturer', 'operator'].map((r) => (
+              <button key={r} aria-pressed={saved.role === r} onClick={() => setRole(r)}>{{ admin: 'Admin', manufacturer: 'Manufacturer', operator: 'Operator' }[r]}</button>
             ))}
           </div>
         </div>
@@ -155,7 +155,7 @@ export default function App() {
             ? <Tracking tags={tags} now={now} act={act} />
             : current === 'lca' || current === 'process' || current === 'passport'
             ? (lca && !lca.error
-              ? (current === 'lca' ? <Lca data={data} lca={lca} /> : current === 'passport' ? <Passport data={data} lca={lca} units={units} serial={page.split('/')[1] && decodeURIComponent(page.split('/')[1])} /> : <Process data={data} lca={lca} model={model} />)
+              ? (current === 'lca' ? <Lca data={data} lca={lca} /> : current === 'passport' ? <Passport data={data} lca={lca} units={units} tags={tags} showConsent={saved.role === 'admin'} serial={page.split('/')[1] && decodeURIComponent(page.split('/')[1])} /> : <Process data={data} lca={lca} model={model} />)
               : <p className="loading" role="status">Loading product data…</p>)
             : View
             ? <View data={data} model={model} filters={filters} lca={lca} />
@@ -171,6 +171,7 @@ function Login({ onEnter }) {
   const [role, setRole] = useState('admin')
   const roles = [
     ['admin', 'Admin', 'Approve and upload data, view all analytics and reports.'],
+    ['manufacturer', 'Manufacturer', 'Product specs, process route, footprint and the full passport.'],
     ['operator', 'Production Operator', 'Enter production and machine data for your shift.'],
   ]
   return (

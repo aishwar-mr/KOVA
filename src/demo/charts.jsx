@@ -3,6 +3,8 @@ import { ArcElement, BarController, BarElement, CategoryScale, Chart, DoughnutCo
 import { SCOPE_COLORS } from './config.js'
 import { month, n0 } from './format.js'
 
+Chart.defaults.font.size = 13
+Chart.defaults.color = '#6a5f58'
 Chart.register(ArcElement, BarController, BarElement, CategoryScale, DoughnutController, Legend, LineController, LineElement, LinearScale, PointElement, Tooltip)
 
 // `config` must be memoised by the caller: a new object rebuilds the chart.
@@ -26,7 +28,7 @@ export function Plot({ config, label, tall }) {
 
 export const stacked = (horizontal) => ({
   indexAxis: horizontal ? 'y' : 'x',
-  scales: { x: { stacked: true, grid: { display: horizontal } }, y: { stacked: true, grid: { display: !horizontal, color: '#eef1ed' } } },
+  scales: { x: { stacked: true, grid: { display: horizontal } }, y: { stacked: true, grid: { display: !horizontal, color: '#f1ebe4' } } },
 })
 export const scopeSets = (values) => SCOPE_COLORS.map((color, i) => ({ label: `Scope ${i + 1}`, data: values.map((v) => Number(v[i].toFixed(2))), backgroundColor: color }))
 
