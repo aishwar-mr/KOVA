@@ -83,13 +83,14 @@ To use your own backend you need a Supabase project, the three model keys as sec
 
 - **Unit tests** (`npm test`): the ledger and scope maths, factors, validation, the passport and label files (including decoding the QR), tracking and consent rules, the AI fallback chain, circuit breaker, reflection loop and number check, and the row-cleaning rules for the database.
 - **Browser check** (`npm run check`): a headless run at desktop and phone width through every page and role, including sign-in, approvals across browsers, label downloads, and the AI page. **It mocks Supabase**, so it proves the pages work, not that my live backend does.
-- **CI:** every push runs all of the above before it deploys.
+- **Golden-question evaluation** (`node scripts/eval-ai.mjs`): 25 questions in [`supabase/knowledge/golden.json`](supabase/knowledge/golden.json), each with the sources a good answer should draw on. It calls the live AI function and scores every answer: the right source was retrieved and cited, no number appears that is not in the inputs, the review did not flag it, and, for the 3 questions my library cannot answer (a mattress price, the CEA grid factor, boiler efficiency), the answer says so and cites nothing. It needs an account password, so it is a script I run, not part of CI. The scoring logic itself is unit tested.
+- **CI:** every push runs the unit tests and the browser check before it deploys.
 
 ## What I have not done, and the limits
 
 - All data is synthetic. Sample benchmarks are invented. Several emission factors are international stand-ins or placeholders and say so in the app.
 - I have no CEA grid-factor passage or BEE guide-book benchmarks in the knowledge base yet, because those sites were not reachable when I collected sources. Compressor and oven benchmarks are thin until I add them.
-- The AI backend is deployed. I am still testing it with real model calls; treat its answers as drafts to check.
+- The AI backend is deployed and I have run it end to end with real Groq, Gemini and OpenRouter calls, but it has had only a few runs so far. Treat its answers as drafts to check. Model names retire, so I keep them as overridable secrets.
 - The figures sent with an AI question come from the signed-in browser, not the database. The number check proves the answer matches those inputs, not that the inputs are true.
 - "Reset demo data" also wipes the shared demo entries in the database. I marked that as a shortcut to remove before any real plant data goes in.
 - Everything in `public/data/` is downloadable by anyone, because the site is static. Sign-in protects the AI, the database and writes, not those files.
@@ -100,7 +101,7 @@ To use your own backend you need a Supabase project, the three model keys as sec
 ## What I plan next
 
 1. Add the CEA and BEE sources, and company benchmarks per plant.
-2. Test the AI feedback end to end with real calls, then add the golden-question evaluation set and score logging.
+2. Run the golden-question evaluation after every prompt or model change, keep the scores over time, and grow the question set.
 3. Build the remaining three product categories: sofas and upholstery, curtains and draperies, carpets and institutional.
 4. Tracking hardware: a motion and sleep trigger, the Apple route, automatic Google re-registration, and merging both broadcasts into one firmware.
 5. Real telemetry ingestion, email, SMS and WhatsApp notices, and a legal review of consent before any real customer data.

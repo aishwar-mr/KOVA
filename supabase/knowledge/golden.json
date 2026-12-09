@@ -1,0 +1,182 @@
+[
+ {
+  "q": "Roughly how much power does a small compressed-air leak waste?",
+  "expect": [
+   "bee-compressor-leak"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "What do we save if we lower the compressor discharge pressure?",
+  "expect": [
+   "bee-compressor-pressure"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "Why is a modulating air compressor a problem at part load?",
+  "expect": [
+   "bee-compressor-modulation"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "What should we do with the back-up compressor when it is not needed?",
+  "expect": [
+   "bee-compressor-backup"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "Would a variable speed drive help a compressor with a variable load?",
+  "expect": [
+   "bee-compressor-vsd"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "Should we size a new compressor larger than the connected load to be safe?",
+  "expect": [
+   "bee-compressor-oversize"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "Does a motor lose efficiency when it runs at half load?",
+  "expect": [
+   "doe-motor-eff-curve",
+   "doe-motor-small-decline"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "Our motor averages 37% load. Should we replace it straight away?",
+  "expect": [
+   "doe-motor-myth",
+   "doe-motor-speed"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "At what load do motors usually run in industry?",
+  "expect": [
+   "doe-motor-avg-load"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "How much more efficient are high-efficiency motors?",
+  "expect": [
+   "bee-motor-he"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "Does rewinding a motor affect its efficiency?",
+  "expect": [
+   "bee-rewind"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "What does unbalanced supply voltage do to a motor?",
+  "expect": [
+   "bee-voltage-imbalance"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "What is the carbon footprint of polyurethane foam per kilogram?",
+  "expect": [
+   "eur15-gwp",
+   "eur25-pu-range"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "How does the footprint of steel springs compare per kilogram?",
+  "expect": [
+   "eur25-steel-range"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "What range does latex foam have for carbon per kilogram?",
+  "expect": [
+   "eur25-latex-range"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "Which life-cycle stage dominates the footprint of a foam mattress?",
+  "expect": [
+   "icrc-stages",
+   "icrc-recycled"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "What are Scope 1, Scope 2 and Scope 3 emissions?",
+  "expect": [
+   "ghg-scope1",
+   "ghg-scope2",
+   "ghg-scope3"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "Should we add Scope 3 into our factory footprint figure?",
+  "expect": [
+   "ghg-minimum",
+   "ghg-scope3",
+   "ghg-no-double"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "What default CO2 emission factor does IPCC give for natural gas?",
+  "expect": [
+   "ipcc-ef-gas"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "A customer withdraws consent for tracking. What must we do with their data?",
+  "expect": [
+   "dpdp-withdraw",
+   "dpdp-erase"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "Does India have an EPR rule that covers mattresses?",
+  "expect": [
+   "pwm-epr-scope",
+   "pwm-producer-def"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "Which Indian standard applies to bed mattresses?",
+  "expect": [
+   "bis-standard",
+   "bis-types"
+  ],
+  "uncovered": false
+ },
+ {
+  "q": "What is the best price for a king size mattress in Mumbai?",
+  "expect": [],
+  "uncovered": true
+ },
+ {
+  "q": "What is the current all-India grid emission factor from CEA?",
+  "expect": [],
+  "uncovered": true
+ },
+ {
+  "q": "What efficiency should our gas boiler reach?",
+  "expect": [],
+  "uncovered": true
+ }
+]
