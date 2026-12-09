@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "chart.js": "^4.6.2",
+    "leaflet": "^1.9.4",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -11,6 +11,9 @@ import { loadLca } from '../lca/loadLca.js'
 import { NAV, PERIODS, SHIFTS, USERS } from './config.js'
 import { buildData, emptyFilters, parseState } from './logic.js'
 import { loadModel } from '../data/model.js'
+import Tracking from '../track/Tracking.jsx'
+import { alerts, record, registry } from '../track/track.js'
+import { csvObjects } from '../data/parse.js'
 
 const KEY = 'karbon-demo'
 const FILTERED = { analytics: Analytics, esg: Esg, machines: Machines }
@@ -29,6 +32,14 @@ export default function App() {
   const [lca, setLca] = useState(null)
   const [failure, setFailure] = useState('')
   const [menu, setMenu] = useState(false)
+  const [units, setUnits] = useState([])
+  const [now, setNow] = useState(Date.now)
+  const [toast, setToast] = useState('')
+
+  useEffect(() => { fetch(new URL('units.csv', DATA_URL)).then((r) => (r.ok ? r.text() : '')).then((t) => setUnits(t ? csvObjects(t) : []), () => {}) }, [])
+  const tags = useMemo(() => registry(units, saved.track, now), [units, saved.track, now])
+  const raised = alerts(tags)
+  useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 5000); return () => clearTimeout(timer) }, [toast])
 
   useEffect(() => {
     try {
@@ -63,6 +74,14 @@ export default function App() {
   const addRows = (rows) => setSaved((s) => ({ ...s, added: [...data.imported, ...rows] }))
   const submit = (row) => setSaved((s) => ({ ...s, submitted: [...s.submitted,
     { id: `u${Date.now()}`, by: user.short, at: new Date().toLocaleString('sv-SE').slice(0, 16), row }] }))
+  const act = (tag, type) => {
+    const at = Date.now()
+    const events = record(saved.track, tag, type, at)
+    const after = registry(units, events, at)
+    if (alerts(after).length > raised.length) setToast(`${tag.serial} has moved to a new position`)
+    setNow(at)
+    setSaved((s) => ({ ...s, track: events }))
+  }
   const options = {
     machine: ['Machine', [['', 'All machines'], ...model.machines.map((m) => [m.asset_id, m.name])]],
     shift: ['Shift', [['', 'All shifts'], ...SHIFTS]],
@@ -93,7 +112,7 @@ export default function App() {
             <span className="avatar" aria-hidden="true">{user.initials}</span>
             <div><b>{user.name}</b><small>{user.title}</small></div>
           </div>
-          <button className="nav-item" onClick={() => setSaved((s) => ({ ...s, resolved: {}, added: [], submitted: [] }))}>Reset demo data</button>
+          <button className="nav-item" onClick={() => setSaved((s) => ({ ...s, resolved: {}, added: [], submitted: [], track: [] }))}>Reset demo data</button>
           <button className="nav-item" onClick={() => setRole(null)}>Sign out</button>
         </div>
       </aside>
@@ -112,6 +131,7 @@ export default function App() {
               ))}
             </div>
           )}
+          {saved.role === 'admin' && <a className="ghost bell" href="#/tracking" aria-label={`${raised.length} movement alerts`}>🔔 {raised.length}</a>}
           <div className="role-switch" role="group" aria-label="Demo: switch role">
             {['admin', 'operator'].map((r) => (
               <button key={r} aria-pressed={saved.role === r} onClick={() => setRole(r)}>{r === 'admin' ? 'Admin' : 'Operator'}</button>
@@ -126,12 +146,15 @@ export default function App() {
             ? <DataInput key={saved.role} role={saved.role} data={data} model={model} addRows={addRows} submit={submit} base={DATA_URL} />
             : current === 'approvals'
             ? <Approvals data={data} model={model} resolve={resolve} />
+            : current === 'tracking'
+            ? <Tracking tags={tags} now={now} act={act} />
             : current === 'lca'
             ? (lca && !lca.error ? <Lca data={data} lca={lca} /> : <p className="loading" role="status">Loading product data…</p>)
             : View
             ? <View data={data} model={model} filters={filters} />
             : <div className="card empty"><h2>{title}</h2><p>This page is coming in a later build step.</p><a className="btn" href="#/dashboard">Back to dashboard</a></div>}
         </main>
+        {toast && <p className="toast" role="status">{toast}</p>}
       </div>
     </div>
   )

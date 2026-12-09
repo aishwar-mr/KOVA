@@ -129,6 +129,22 @@ for (const width of [1280, 360]) {
     expect(/-audit\.csv$/.test(download.suggestedFilename()), `bad audit filename ${download.suggestedFilename()}`)
     await go('Dashboard')
 
+    // Tracking: movement wakes a tag, a second report raises an alert, withdrawing consent deletes history.
+    await go('Tracking')
+    await page.locator('.map .leaflet-interactive').first().waitFor({ timeout: 5000 })
+    const move = page.getByRole('button', { name: 'Simulate movement' })
+    await move.click()
+    await page.getByTestId('tag-state').getByText('Motion detected').waitFor({ timeout: 3000 })
+    await move.click()
+    await page.getByText('has moved to a new position').waitFor({ timeout: 3000 })
+    await page.getByRole('link', { name: '1 movement alerts' }).waitFor({ timeout: 3000 })
+    await fits('tracking')
+    await shot('tracking')
+    await page.getByRole('button', { name: /^Withdraw consent/ }).click()
+    await page.getByText('No consent: no location is recorded or shown.').waitFor({ timeout: 3000 })
+    expect(await move.isDisabled(), 'movement allowed without consent')
+    await go('Dashboard')
+
     await page.getByRole('button', { name: 'Approve' }).first().click()
     const approved = await total()
     expect(approved > start, 'approval did not raise the total')

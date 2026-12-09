@@ -1,4 +1,5 @@
 import { validate } from '../data/schema.js'
+import { TYPES } from '../track/track.js'
 
 const BELOW = 92 // % of benchmark under which a machine needs attention
 const iso = (d) => d.toISOString().slice(0, 10)
@@ -151,7 +152,7 @@ export function buildData(model, saved) {
 
 // localStorage is user-editable: keep only the shape we write. Rows are re-validated after data loads.
 export function parseState(raw) {
-  const clean = { role: null, resolved: {}, added: [], submitted: [] }
+  const clean = { role: null, resolved: {}, added: [], submitted: [], track: [] }
   try {
     const s = JSON.parse(raw)
     if (s?.role === 'admin' || s?.role === 'operator') clean.role = s.role
@@ -160,6 +161,7 @@ export function parseState(raw) {
     }
     if (Array.isArray(s?.added)) clean.added = s.added
     if (Array.isArray(s?.submitted)) clean.submitted = s.submitted
+    if (Array.isArray(s?.track)) clean.track = s.track.filter((e) => typeof e?.serial === 'string' && TYPES.includes(e.type) && Number.isFinite(e.at))
   } catch { /* corrupt storage: start fresh */ }
   return clean
 }

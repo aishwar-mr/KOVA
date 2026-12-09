@@ -115,7 +115,7 @@ test('period ranges', () => {
 
 test('bad storage is ignored', () => {
   for (const raw of [null, 'nope', 'null', '{"role":"root","resolved":{"1":"<b>"},"added":5}']) {
-    assert.deepEqual(parseState(raw), { role: null, resolved: {}, added: [], submitted: [] })
+    assert.deepEqual(parseState(raw), { role: null, resolved: {}, added: [], submitted: [], track: [] })
   }
   assert.equal(validate([null, 'x'], model).rows.length, 0)
 })
