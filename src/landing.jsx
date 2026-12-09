@@ -31,30 +31,30 @@ createRoot(document.getElementById('root')).render(
             <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/></svg><h3>Scan</h3><p>A digital product passport on every item: composition, flammability, care, warranty and take-back.</p><p className="status">In development</p></article>
             <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 22c5-5 7-8.5 7-12a7 7 0 0 0-14 0c0 3.500 2 7 7 12z"/></svg><h3>Trace</h3><p>A motion-triggered tag reports where a product was last seen after sale, with consent recorded at purchase.</p><p className="status">In development</p></article>
             <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg><h3>Reclaim</h3><p>Recyclers see dyes, processes, chemical makeup and parts, so each item can be taken apart and recycled responsibly.</p><p className="status">In development</p></article>
-            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><h3>Measure</h3><p>Energy, carbon and product footprint from the factory floor.</p><p className="status">In the demo today, on machining sample data</p></article>
+            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><h3>Measure</h3><p>Energy, carbon and product footprint from the factory floor.</p><p className="status">In the demo today, on mattress sample data</p></article>
           </div>
         </section>
         <section className="wrap block preview" id="preview">
           <h2>A look at the dashboard</h2>
-          <p className="note">March 2026, synthetic sample data from an illustrative machining plant. Textile data comes next.</p>
+          <p className="note">March 2026, synthetic sample data from a fictitious mattress plant.</p>
           <div className="panel dark">
             <div>
               <p className="note">Net carbon footprint</p>
-              <p className="big">173.5 <small>tCO₂e</small></p>
+              <p className="big">291.3 <small>tCO₂e</small></p>
               <dl className="scopes">
-                <div><dt><i style={{ background: 'var(--rust)' }}></i>Scope 1</dt><dd>31.5</dd></div>
-                <div><dt><i style={{ background: 'var(--amber)' }}></i>Scope 2</dt><dd>81.7</dd></div>
-                <div><dt><i style={{ background: 'var(--teal)' }}></i>Scope 3</dt><dd>60.4</dd></div>
+                <div><dt><i style={{ background: 'var(--rust)' }}></i>Scope 1</dt><dd>13.3</dd></div>
+                <div><dt><i style={{ background: 'var(--amber)' }}></i>Scope 2</dt><dd>26.1</dd></div>
+                <div><dt><i style={{ background: 'var(--teal)' }}></i>Scope 3</dt><dd>251.9</dd></div>
               </dl>
             </div>
             <table>
               <caption>Top emitters</caption>
               <tbody>
-                <tr><th scope="row">Induction Furnace</th><td><i style={{ width: '100%', background: 'var(--rust)' }}></i></td><td>28.1 t</td></tr>
-                <tr><th scope="row">Steam Boiler</th><td><i style={{ width: '66%', background: 'var(--rust)' }}></i></td><td>18.5 t</td></tr>
-                <tr><th scope="row">Injection Moulder</th><td><i style={{ width: '56%', background: 'var(--amber)' }}></i></td><td>15.6 t</td></tr>
-                <tr><th scope="row">CNC Lathe #1</th><td><i style={{ width: '44%', background: 'var(--amber)' }}></i></td><td>12.3 t</td></tr>
-                <tr><th scope="row">Air Compressor</th><td><i style={{ width: '39%', background: 'var(--amber)' }}></i></td><td>10.9 t</td></tr>
+                <tr><th scope="row">Wadding oven (gas)</th><td><i style={{ width: '100%', background: 'var(--rust)' }}></i></td><td>10.0 t</td></tr>
+                <tr><th scope="row">Air compressor</th><td><i style={{ width: '49%', background: 'var(--amber)' }}></i></td><td>4.9 t</td></tr>
+                <tr><th scope="row">Quilting machine</th><td><i style={{ width: '40%', background: 'var(--amber)' }}></i></td><td>4.0 t</td></tr>
+                <tr><th scope="row">Foam pouring line</th><td><i style={{ width: '38%', background: 'var(--amber)' }}></i></td><td>3.8 t</td></tr>
+                <tr><th scope="row">Pocket spring coiler</th><td><i style={{ width: '35%', background: 'var(--amber)' }}></i></td><td>3.5 t</td></tr>
               </tbody>
             </table>
           </div>

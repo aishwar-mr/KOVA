@@ -1,0 +1,13 @@
+material,stage,chemical,cas,role,amount,basis
+PU foam,"Foaming","Polyether polyol (triol, MW 3000)",9082-00-2,"Backbone polymer",100,pphp
+PU foam,"Foaming","Toluene diisocyanate (TDI 80/20)",26471-62-5,"Isocyanate, fully reacted in cured foam",48,pphp
+PU foam,"Foaming","Water",7732-18-5,"Blowing agent",3.8,pphp
+PU foam,"Foaming","Silicone surfactant",supplier-specific,"Cell stabiliser",1.1,pphp
+PU foam,"Foaming","Triethylenediamine (TEDA)",280-57-9,"Amine catalyst",0.15,pphp
+PU foam,"Foaming","Stannous octoate",301-10-0,"Gelling catalyst",0.2,pphp
+Adhesive,"Assembly","Polychloroprene latex",9010-98-4,"Binder",45,% of wet mass
+Adhesive,"Assembly","Water",7732-18-5,"Carrier",50,% of wet mass
+Rubberised coir,"Bought in","Natural rubber latex",9006-04-6,"Fibre binder",30,% of sheet mass
+Rubberised coir,"Bought in","Sulphur",7704-34-9,"Vulcanising agent",0.8,% of sheet mass
+Ticking,"Bought in (dyed by supplier)","Disperse dyes (low-sublimation class)",supplier-specific,"Colour",1.5,% on fabric weight
+Ticking,"Bought in (finished by supplier)","Organophosphorus flame retardant",supplier-specific,"Flame retardant finish",8,% on fabric weight

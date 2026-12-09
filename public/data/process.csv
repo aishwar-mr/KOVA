@@ -1,0 +1,26 @@
+product_id,seq,stage,sub_process,asset_id
+P-SPRING,1,Foaming,"Metering, mixing and pouring",FOM-01
+P-SPRING,2,Foaming,"Block curing and fume scrubbing",FOM-02
+P-SPRING,3,Cutting,"Slicing and contour cutting",CUT-03
+P-SPRING,4,Spring unit,"Wire coiling, tempering and pocketing",SPR-04
+P-SPRING,5,Wadding,"Fibre carding and thermobonding",OVN-10
+P-SPRING,6,Quilting,"Ticking quilting",QLT-05
+P-SPRING,7,Assembly,"Adhesive spray and layer bonding",ADH-06
+P-SPRING,8,Closing,"Border stitching and tape edge",TAP-07
+P-SPRING,9,Packing,"Compression and roll packing",PCK-08
+P-COIR,1,Foaming,"Metering, mixing and pouring",FOM-01
+P-COIR,2,Foaming,"Block curing and fume scrubbing",FOM-02
+P-COIR,3,Cutting,"Slicing and contour cutting",CUT-03
+P-COIR,4,Wadding,"Fibre carding and thermobonding",OVN-10
+P-COIR,5,Quilting,"Ticking quilting",QLT-05
+P-COIR,6,Assembly,"Adhesive spray and layer bonding",ADH-06
+P-COIR,7,Closing,"Border stitching and tape edge",TAP-07
+P-COIR,8,Packing,"Compression and roll packing",PCK-08
+P-FOAM,1,Foaming,"Metering, mixing and pouring",FOM-01
+P-FOAM,2,Foaming,"Block curing and fume scrubbing",FOM-02
+P-FOAM,3,Cutting,"Slicing and contour cutting",CUT-03
+P-FOAM,4,Wadding,"Fibre carding and thermobonding",OVN-10
+P-FOAM,5,Quilting,"Ticking quilting",QLT-05
+P-FOAM,6,Assembly,"Adhesive spray and layer bonding",ADH-06
+P-FOAM,7,Closing,"Border stitching and tape edge",TAP-07
+P-FOAM,8,Packing,"Compression and roll packing",PCK-08

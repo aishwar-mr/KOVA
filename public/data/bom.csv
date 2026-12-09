@@ -1,5 +1,23 @@
-product_id,material,mass_kg_per_unit,factor_id,dqr
-P-FLANGE,Carbon steel bar,3.7,steel,secondary
-P-BRACKET,Steel sheet,0.85,steel,secondary
-P-HOUSING,Cast steel,2.05,steel,secondary
-P-VALVE,Cast steel,2.55,steel,secondary
+product_id,part,material,mass_kg_per_unit,factor_id,dqr
+P-SPRING,Pocket spring unit,"Tempered high-carbon steel wire, 2.0 mm",14,steel_wire,secondary
+P-SPRING,Spring pockets,"Polypropylene spunbond nonwoven, 70 GSM",1.1,nonwoven,secondary
+P-SPRING,Insulator pads,"Needle-punched polyester felt, 300 GSM x 2",1.8,polyester_fibre,secondary
+P-SPRING,Comfort layer,"HR PU foam, 40 kg/m3, 40 mm",4.8,pu_foam,secondary
+P-SPRING,Edge support,"PU foam, 32 kg/m3",1.5,pu_foam,secondary
+P-SPRING,Ticking,"Knitted polyester jacquard, 300 GSM, FR finish",2.5,ticking,secondary
+P-SPRING,Quilt fill,"Thermobonded polyester wadding, 200 GSM x 2",1.2,polyester_fibre,secondary
+P-SPRING,Adhesive,"Water-based polychloroprene adhesive",0.45,adhesive,secondary
+P-SPRING,Packaging,"LDPE film",0.8,ldpe,secondary
+P-COIR,Core,"Rubberised coir sheet, 80 kg/m3, 75 mm",18,coir,secondary
+P-COIR,Support layer,"PU foam, 32 kg/m3, 25 mm",2.4,pu_foam,secondary
+P-COIR,Comfort layer,"Supersoft PU foam, 22 kg/m3, 25 mm",1.65,pu_foam,secondary
+P-COIR,Ticking,"Woven polyester damask, 220 GSM, FR finish",1.85,ticking,secondary
+P-COIR,Quilt fill,"Thermobonded polyester wadding, 150 GSM x 2",0.9,polyester_fibre,secondary
+P-COIR,Adhesive,"Water-based polychloroprene adhesive",0.35,adhesive,secondary
+P-COIR,Packaging,"LDPE film",0.7,ldpe,secondary
+P-FOAM,Base,"HR PU foam, 40 kg/m3, 100 mm",12,pu_foam,secondary
+P-FOAM,Comfort layer,"Memory PU foam, 50 kg/m3, 50 mm",7.5,pu_foam,secondary
+P-FOAM,Ticking,"Knitted polyester, 300 GSM, FR finish",2.5,ticking,secondary
+P-FOAM,Quilt fill,"Thermobonded polyester wadding, 200 GSM x 2",1.2,polyester_fibre,secondary
+P-FOAM,Adhesive,"Water-based polychloroprene adhesive",0.3,adhesive,secondary
+P-FOAM,Packaging,"LDPE film",0.8,ldpe,secondary

@@ -1,6 +1,6 @@
 # Data guide
 
-Everything in `public/data/` is **synthetic sample data**. It is not from any real plant.
+Everything in `public/data/` is **synthetic sample data**. It describes a fictitious mattress plant making about 3,000 queen mattresses a month.
 
 ## Files
 
@@ -35,7 +35,7 @@ CSV rules: UTF-8, comma separated, one header row, one fact per column, no merge
 
 One JSON message per interval. `timestamp` is the interval **start**, in plant time with `+05:30`.
 
-    {"device_id":"EM-07","asset_id":"CNC-01","timestamp":"2026-03-29T06:00:00+05:30",
+    {"device_id":"EM-01","asset_id":"FOM-01","timestamp":"2026-03-29T06:00:00+05:30",
      "activity_type":"electricity","value":231.4,"unit":"kWh","output_qty":33,"run_hours":7.2}
 
 The site cannot receive messages from devices yet: GitHub Pages serves files only. Today you paste messages into Data input > Sensor feed (or simulate them). A live feed needs a backend or MQTT broker that passes the same message to `src/data/iot.js`.
@@ -65,46 +65,57 @@ To regenerate the sample: `npm run data` (overwrites `public/data/`).
 - Completeness = machine shifts with a reading / machine shifts expected on days with data
 - Carbon intensity = plant tCO2e / revenue in INR lakh
 
+## How realistic is it
+
+The structure (materials, process route, chemistry) follows normal Indian mattress making. **The levels are engineering estimates, not measured or benchmarked:** energy per machine, output, layer masses, scrap, prices and revenue. Foam water and silicone dose are within published slabstock ranges; the rest of the recipe is typical practice, not sourced.
+
 ## Emission factors: check before real use
 
-| Factor | Value | Confidence |
-|---|---|---|
-| Grid electricity | 0.710 kgCO2e/kWh | [CEA CO2 Baseline Database v21.0 user guide](https://cea.nic.in/api/cdm-report-version/view-pdf/en/78), FY 2024-25. A newer version may exist. |
-| Diesel (mineral) | 2.66155 kgCO2e/L | [Third-party table of UK DESNZ factors](https://secrreporting.co.uk/tools/defra-conversion-factors); verify in the [official files](https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting) |
-| LPG | 2.93936 kgCO2e/kg | [Third-party page on UK DESNZ factors](https://greencalculus.com/methodology/lpg-combustion/); verify likewise |
-| Steel, road freight, commute | 2.0 / 0.1 / 0.1 | **Placeholders, no source** |
+`factors.csv` carries a `status` and `source` for each one.
 
-Sample benchmarks, revenue and consumption levels are invented.
+| Factor | kgCO2e per unit | Confidence |
+|---|---|---|
+| Grid electricity | 0.710 / kWh | [CEA CO2 Baseline Database v21.0](https://cea.nic.in/api/cdm-report-version/view-pdf/en/78). A newer version may exist. |
+| Diesel, LPG | 2.662 / L, 2.939 / kg | Third-party tables of [UK DESNZ factors](https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting) |
+| Water | 0.191 / kL | [Climatiq](https://www.climatiq.io) listing of UK DESNZ 2025 |
+| PU foam, spring steel | 3.75 / kg, 2.3 / kg | Midpoints of ranges quoted by [EUROPUR](https://europur.org/carbon-impact-of-key-materials-used-in-mattresses-a-comparative-analysis/) |
+| Polyester fibre | 3.12 / kg | Third-party calculator quoting ecoinvent 3.11 |
+| Natural gas, ticking, coir, nonwoven, adhesive, LDPE, freight, commute | see file | **Placeholders, no source** |
+
+The foam factor is for finished foam, so the plant's own foaming electricity is counted a second time in a product footprint.
 
 ## What to collect from the plant
 
 1. Machine list: name, energy type, output unit, expected energy per unit
 2. Per shift and machine: energy or fuel used, good output, run hours, job
-3. Monthly: electricity bills, fuel purchases, raw material weight, freight tonne-km, commute estimate, revenue
-4. For [BRSR Core](https://www.sebi.gov.in/sebi_data/commondocs/jul-2023/Annexure_I-Format-of-BRSR-Core_p.pdf) later: water and waste figures (not in this format yet)
+3. Monthly: electricity, gas and water bills, fuel purchases, raw material weight, freight tonne-km, commute estimate, revenue
+4. Supplier data: material safety sheets, dye and flame-retardant certificates, foam recipe
+5. For [BRSR Core](https://www.sebi.gov.in/sebi_data/commondocs/jul-2023/Annexure_I-Format-of-BRSR-Core_p.pdf) later: waste figures (not in this format yet)
 
 ## LCA / PCF data (Product LCA page)
 
-Three more files drive the cradle-to-gate product footprint. All synthetic.
+These files drive the product footprint and, later, the passport. All synthetic.
 
 | File | One row per | Columns |
 |---|---|---|
-| `products.csv` | product | product_id, job_id (links to readings), name, cn_code, cbam_covered (yes/no), unit_mass_kg, unit_price_inr, scrap_rate |
-| `bom.csv` | material input | product_id, material, mass_kg_per_unit, factor_id (from factors.csv), dqr |
+| `products.csv` | product | product_id, job_id (links to readings), name, hsn_code, unit_mass_kg, unit_price_inr, scrap_rate |
+| `bom.csv` | part | product_id, part, material, mass_kg_per_unit, factor_id (from factors.csv), dqr |
 | `workorders.csv` | batch (one product, one month) | wo_id, product_id, job_id, month, good_units, scrap_units |
+| `process.csv` | process step | product_id, seq, stage, sub_process, asset_id |
+| `chemicals.csv` | substance in a material | material, stage, chemical, cas, role, amount, basis (pphp = parts per hundred polyol) |
+| `units.csv` | serial number (three per batch) | serial, product_id, wo_id |
+
+`chemicals.csv` describes materials already in the BOM; never add it to a footprint.
 
 Work orders are derived from the tagged readings, so each batch reconciles with the ledger.
 
 ### How a batch footprint is built
 - **Materials:** BOM mass × factor, scaled for scrap. Upstream (Scope 3).
 - **Process energy:** readings tagged with the batch's job_id × factor. Scope 1 or 2.
-- **Facility overhead:** that month's compressor, boiler and plant LPG, shared across the month's batches by machine-hours.
+- **Facility overhead:** that month's compressor, LPG and diesel, shared across the month's batches by machine-hours.
 - **Allocation cross-check:** the per-unit figure is also computed by output mass and economic value; a wide spread lowers confidence.
 - **Data quality (DQR):** emission-weighted — primary measured (IoT) < metered < secondary proxy < allocated. Shown A–D.
 - **Lineage:** each batch records the readings used, factor versions and a SHA-256 fingerprint of those inputs, so a report is reproducible.
 
-### CBAM figure
-For products whose CN code is in CBAM scope (Regulation (EU) 2023/956 Annex I: 7307, 7326, 7616 here; 8481 valves are **not** in scope), the CBAM embedded-emissions figure counts **only direct emissions** (Annex II) plus precursor (steel) embedded emissions, and **excludes grid electricity**. This is a working estimate, not a verified CBAM declaration — the official methodology (Implementing Regulation) and default-value mark-ups must be applied before any filing.
-
 ### Still needs a backend or licence (deferred)
-Live MQTT/OPC-UA/Modbus feeds, true immutable storage, licensed factor databases (Ecoinvent, IEA), other impact categories (water, energy, toxicity), downstream stages, rule packs (CBAM/DPP/PACT exports), the what-if simulator, and AI factor matching.
+Live MQTT/OPC-UA/Modbus feeds, true immutable storage, licensed factor databases (Ecoinvent, IEA), other impact categories (water, energy, toxicity), downstream stages, rule packs (DPP/PACT exports), the what-if simulator, and AI factor matching.

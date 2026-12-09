@@ -26,7 +26,7 @@ export default function Lca({ data, lca }) {
 
   return (
     <>
-      <p className="note"><b>Synthetic sample data.</b> Cradle-to-gate product carbon footprint per batch (one product · one month), built from the approved ledger. CBAM scope follows Regulation (EU) 2023/956 Annex I.</p>
+      <p className="note"><b>Synthetic sample data.</b> Cradle-to-gate product carbon footprint per batch (one product · one month), built from the approved ledger.</p>
       <div className="lca">
         <section className="card lca-list">
           <div className="lca-head">
@@ -39,17 +39,16 @@ export default function Lca({ data, lca }) {
             </label>
           </div>
           <div className="scroll"><table className="queue batches">
-            <thead><tr>{['Batch', 'Month', 'Units', 'kgCO₂e/unit', 'DQR', 'CBAM'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+            <thead><tr>{['Batch', 'Month', 'Units', 'kgCO₂e/unit', 'DQR'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>
               {batches.map((b) => (
                 <tr key={b.wo.wo_id} aria-selected={b === selected} onClick={() => setSelId(b.wo.wo_id)} tabIndex={0}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSelId(b.wo.wo_id))}>
-                  <th scope="row">{b.wo.product.name}<small>{b.wo.cn_code}</small></th>
+                  <th scope="row">{b.wo.product.name}<small>{b.wo.product.hsn_code}</small></th>
                   <td>{month(b.wo.month)}</td>
                   <td>{n0(b.wo.good_units)}</td>
                   <td><b>{b.perUnit.toFixed(2)}</b></td>
                   <td><span className={`dqr d${b.rating}`}>{b.rating}</span></td>
-                  <td>{b.covered ? <span className="cov yes">in scope</span> : <span className="cov no">out</span>}</td>
                 </tr>
               ))}
             </tbody>
@@ -72,14 +71,12 @@ function Detail({ result }) {
   return (
     <section className="card lca-detail" aria-live="polite">
       <div className="lca-head">
-        <div><h2>{result.wo.product.name}<small>{result.wo.wo_id} · {result.wo.cn_code} · {month(result.wo.month)}</small></h2></div>
+        <div><h2>{result.wo.product.name}<small>{result.wo.wo_id} · {result.wo.product.hsn_code} · {month(result.wo.month)}</small></h2></div>
         <button className="ghost" onClick={() => download(`${result.wo.wo_id}-audit.csv`, auditCsv(result))}>Export audit CSV</button>
       </div>
 
       <div className="headline">
         <div><p className="muted">Cradle-to-gate</p><p className="value"><span data-testid="per-unit">{result.perUnit.toFixed(2)}</span> <small>kgCO₂e/unit</small></p></div>
-        <div><p className="muted">CBAM embedded (direct only)</p>
-          <p className="value">{result.covered ? <>{result.cbamPerUnit.toFixed(2)} <small>kgCO₂e/unit</small></> : <span className="out-note">Not in CBAM scope</span>}</p></div>
         <div><p className="muted">Batch total · {n0(result.wo.good_units)} good, {n0(result.wo.scrap_units)} scrap</p><p className="value">{kg(result.total)} <small>kgCO₂e</small></p></div>
       </div>
 

@@ -176,17 +176,16 @@ button.link{border:0;background:none;text-decoration:underline;cursor:pointer}
 
 .lca{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;align-items:start}
 .lca-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.inline{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
-.inline select{padding:7px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);font:13px var(--sans);color:var(--text)}
+.inline{display:flex;min-width:0;max-width:100%;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.inline select{min-width:0;max-width:100%;padding:7px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);font:13px var(--sans);color:var(--text)}
 .batches tr{cursor:pointer}
+.batches th,.batches td{padding-left:4px;padding-right:4px}.batches th{white-space:normal}
 .batches tbody tr[aria-selected=true]{background:#f0f7f3}
 .batches tbody tr:hover{background:var(--surface-2,#fbfcfb)}
 .batches th small{display:block;font-size:11px;color:var(--muted-2,#8a958f)}
 .dqr{display:inline-block;min-width:20px;text-align:center;padding:1px 7px;border-radius:6px;font:600 12px var(--disp)}
 .dqr.dA{background:#e7f3ec;color:var(--emerald-d)}.dqr.dB{background:#eaf3ee;color:#2b7a57}.dqr.dC{background:#f6ecd4;color:#8a5e0e}.dqr.dD{background:#f6e2db;color:#8f3421}
-.cov{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px}
-.cov.yes{background:#e7f3ec;color:var(--emerald-d)}.cov.no{background:var(--line-2);color:var(--muted)}
-.headline{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:4px 0 18px;padding:16px;border-radius:12px;background:var(--surface-2,#fbfcfb);border:1px solid var(--line)}
+.headline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:4px 0 18px;padding:16px;border-radius:12px;background:var(--surface-2,#fbfcfb);border:1px solid var(--line)}
 .headline .value{font:600 26px var(--disp);margin-top:4px}
 .headline .value small{display:inline;font-size:13px}
 .out-note{font:500 15px var(--sans);color:var(--muted)}

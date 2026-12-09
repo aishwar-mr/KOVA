@@ -11,31 +11,100 @@ const round = (x, d = 1) => Number(x.toFixed(d))
 const csv = (file, header, rows) =>
   writeFileSync(`public/data/${file}`, [header, ...rows.map((r) => header.map((h) => r[h] ?? ''))].map((r) => r.join(',')).join('\n') + '\n')
 
-// monthly = typical energy per month; achieved = benchmark energy per unit / actual energy per unit
+// A fictitious mattress plant, about 3,000 queen mattresses a month. Levels are engineering estimates, see DATA.md.
+// monthly = typical energy per month; volume = output per month; achieved = benchmark / actual energy per unit
 const machines = [
-  ['CNC-01', 'CNC Lathe #1', 'Machining', 'electricity', 'pcs', 18400, 6.0, 0.89, '#157a52'],
-  ['FUR-02', 'Induction Furnace', 'Melting', 'electricity', 'pcs', 41200, 57, 0.83, '#b4472e'],
-  ['INJ-03', 'Injection Moulder', 'Moulding', 'electricity', 'pcs', 22600, 0.9, 0.97, '#c0851a'],
-  ['CMP-04', 'Air Compressor', 'Utility', 'electricity', 'm3', 15900, 0.12, 0.8, '#2f7f9e'],
-  ['BLR-05', 'Steam Boiler', 'Utility', 'diesel', 't steam', 7290, 70, 0.89, '#7a5cb4'],
-  ['WLD-06', 'Welding Station', 'Fabrication', 'electricity', 'joints', 9800, 1.4, 0.96, '#0f9e6e'],
-  ['PCL-07', 'Powder Coating Line', 'Finishing', 'electricity', 'pcs', 12400, 3.5, 0.86, '#c94f7c'],
-].map(([asset_id, name, type, activity_type, output_unit, monthly, benchmark, achieved, color]) =>
-  ({ asset_id, name, type, activity_type, output_unit, benchmark_per_unit: round(benchmark, 3), color, monthly, achieved }))
+  ['FOM-01', 'Slabstock foam pouring line', 'Foaming', 'electricity', 'kg foam', 6000, 25000, 0.9, '#157a52'],
+  ['FOM-02', 'Foam curing exhaust and scrubber', 'Foaming', 'electricity', 'kg foam', 4000, 25000, 0.84, '#0f9e6e'],
+  ['CUT-03', 'CNC foam contour cutter', 'Cutting', 'electricity', 'm2', 3500, 28000, 0.92, '#c0851a'],
+  ['SPR-04', 'Pocket spring coiler', 'Spring unit', 'electricity', 'springs', 5500, 800000, 0.87, '#b4472e'],
+  ['QLT-05', 'Multi-needle quilting machine', 'Quilting', 'electricity', 'm2', 6000, 20000, 0.86, '#2f7f9e'],
+  ['ADH-06', 'Adhesive spray and lamination', 'Assembly', 'electricity', 'units', 2200, 3000, 0.93, '#7a5cb4'],
+  ['TAP-07', 'Tape edge machine', 'Closing', 'electricity', 'units', 2000, 3000, 0.95, '#c94f7c'],
+  ['PCK-08', 'Compression and roll packing', 'Packing', 'electricity', 'pcs', 2800, 3000, 0.91, '#5b7a2e'],
+  ['CMP-09', 'Screw air compressor', 'Utilities', 'electricity', 'm3', 7000, 58000, 0.8, '#4a5a66'],
+  ['OVN-10', 'Gas-fired thermobond wadding oven', 'Wadding', 'png', 'kg wadding', 5200, 18000, 0.82, '#8a4b2a'],
+].map(([asset_id, name, type, activity_type, output_unit, monthly, volume, achieved, color]) =>
+  ({ asset_id, name, type, activity_type, output_unit, benchmark_per_unit: Number(((monthly * achieved) / volume).toPrecision(3)), color, monthly, achieved }))
 
-const jobs = [['JOB-2291', 'Valve bodies'], ['JOB-2288', 'Brackets'], ['JOB-2274', 'Housings'], ['JOB-2265', 'Flanges']]
-  .map(([job_id, description]) => ({ job_id, description }))
+const products = [
+  { product_id: 'P-SPRING', job_id: 'MAT-PS', name: 'Pocket spring mattress, queen 8 in', hsn_code: '9404 29', unit_price_inr: 18500, scrap_rate: 0.05 },
+  { product_id: 'P-COIR', job_id: 'MAT-CF', name: 'Rubberised coir and foam mattress, queen 5 in', hsn_code: '9404 29', unit_price_inr: 9800, scrap_rate: 0.04 },
+  { product_id: 'P-FOAM', job_id: 'MAT-FO', name: 'Orthopaedic memory foam mattress, queen 6 in', hsn_code: '9404 21', unit_price_inr: 15200, scrap_rate: 0.08 },
+]
+const jobs = products.map((p) => ({ job_id: p.job_id, description: p.name }))
+
+// Queen 1.98 x 1.52 m (3.01 m2). Mass per finished unit = area x thickness x density, or area x GSM.
+const bom = [
+  ['P-SPRING', 'Pocket spring unit', 'Tempered high-carbon steel wire, 2.0 mm', 14, 'steel_wire'],
+  ['P-SPRING', 'Spring pockets', 'Polypropylene spunbond nonwoven, 70 GSM', 1.1, 'nonwoven'],
+  ['P-SPRING', 'Insulator pads', 'Needle-punched polyester felt, 300 GSM x 2', 1.8, 'polyester_fibre'],
+  ['P-SPRING', 'Comfort layer', 'HR PU foam, 40 kg/m3, 40 mm', 4.8, 'pu_foam'],
+  ['P-SPRING', 'Edge support', 'PU foam, 32 kg/m3', 1.5, 'pu_foam'],
+  ['P-SPRING', 'Ticking', 'Knitted polyester jacquard, 300 GSM, FR finish', 2.5, 'ticking'],
+  ['P-SPRING', 'Quilt fill', 'Thermobonded polyester wadding, 200 GSM x 2', 1.2, 'polyester_fibre'],
+  ['P-SPRING', 'Adhesive', 'Water-based polychloroprene adhesive', 0.45, 'adhesive'],
+  ['P-SPRING', 'Packaging', 'LDPE film', 0.8, 'ldpe'],
+  ['P-COIR', 'Core', 'Rubberised coir sheet, 80 kg/m3, 75 mm', 18, 'coir'],
+  ['P-COIR', 'Support layer', 'PU foam, 32 kg/m3, 25 mm', 2.4, 'pu_foam'],
+  ['P-COIR', 'Comfort layer', 'Supersoft PU foam, 22 kg/m3, 25 mm', 1.65, 'pu_foam'],
+  ['P-COIR', 'Ticking', 'Woven polyester damask, 220 GSM, FR finish', 1.85, 'ticking'],
+  ['P-COIR', 'Quilt fill', 'Thermobonded polyester wadding, 150 GSM x 2', 0.9, 'polyester_fibre'],
+  ['P-COIR', 'Adhesive', 'Water-based polychloroprene adhesive', 0.35, 'adhesive'],
+  ['P-COIR', 'Packaging', 'LDPE film', 0.7, 'ldpe'],
+  ['P-FOAM', 'Base', 'HR PU foam, 40 kg/m3, 100 mm', 12, 'pu_foam'],
+  ['P-FOAM', 'Comfort layer', 'Memory PU foam, 50 kg/m3, 50 mm', 7.5, 'pu_foam'],
+  ['P-FOAM', 'Ticking', 'Knitted polyester, 300 GSM, FR finish', 2.5, 'ticking'],
+  ['P-FOAM', 'Quilt fill', 'Thermobonded polyester wadding, 200 GSM x 2', 1.2, 'polyester_fibre'],
+  ['P-FOAM', 'Adhesive', 'Water-based polychloroprene adhesive', 0.3, 'adhesive'],
+  ['P-FOAM', 'Packaging', 'LDPE film', 0.8, 'ldpe'],
+].map(([product_id, part, material, mass_kg_per_unit, factor_id]) => ({ product_id, part, material, mass_kg_per_unit, factor_id, dqr: 'secondary' }))
+for (const p of products) p.unit_mass_kg = round(bom.filter((b) => b.product_id === p.product_id).reduce((a, b) => a + b.mass_kg_per_unit, 0), 2)
+
+// Chemistry for the passport and recycler record. Describes materials already counted in the BOM: never add it to footprints.
+const chemicals = [
+  ['PU foam', 'Foaming', 'Polyether polyol (triol, MW 3000)', '9082-00-2', 'Backbone polymer', 100, 'pphp'],
+  ['PU foam', 'Foaming', 'Toluene diisocyanate (TDI 80/20)', '26471-62-5', 'Isocyanate, fully reacted in cured foam', 48, 'pphp'],
+  ['PU foam', 'Foaming', 'Water', '7732-18-5', 'Blowing agent', 3.8, 'pphp'],
+  ['PU foam', 'Foaming', 'Silicone surfactant', 'supplier-specific', 'Cell stabiliser', 1.1, 'pphp'],
+  ['PU foam', 'Foaming', 'Triethylenediamine (TEDA)', '280-57-9', 'Amine catalyst', 0.15, 'pphp'],
+  ['PU foam', 'Foaming', 'Stannous octoate', '301-10-0', 'Gelling catalyst', 0.2, 'pphp'],
+  ['Adhesive', 'Assembly', 'Polychloroprene latex', '9010-98-4', 'Binder', 45, '% of wet mass'],
+  ['Adhesive', 'Assembly', 'Water', '7732-18-5', 'Carrier', 50, '% of wet mass'],
+  ['Rubberised coir', 'Bought in', 'Natural rubber latex', '9006-04-6', 'Fibre binder', 30, '% of sheet mass'],
+  ['Rubberised coir', 'Bought in', 'Sulphur', '7704-34-9', 'Vulcanising agent', 0.8, '% of sheet mass'],
+  ['Ticking', 'Bought in (dyed by supplier)', 'Disperse dyes (low-sublimation class)', 'supplier-specific', 'Colour', 1.5, '% on fabric weight'],
+  ['Ticking', 'Bought in (finished by supplier)', 'Organophosphorus flame retardant', 'supplier-specific', 'Flame retardant finish', 8, '% on fabric weight'],
+].map(([material, stage, chemical, cas, role, amount, basis]) => ({ material, stage, chemical, cas, role, amount, basis }))
+
+const route = (id, steps) => steps.map(([stage, sub_process, asset_id], i) => ({ product_id: id, seq: i + 1, stage, sub_process, asset_id }))
+const foaming = [['Foaming', 'Metering, mixing and pouring', 'FOM-01'], ['Foaming', 'Block curing and fume scrubbing', 'FOM-02'], ['Cutting', 'Slicing and contour cutting', 'CUT-03']]
+const finishing = [['Wadding', 'Fibre carding and thermobonding', 'OVN-10'], ['Quilting', 'Ticking quilting', 'QLT-05'], ['Assembly', 'Adhesive spray and layer bonding', 'ADH-06'], ['Closing', 'Border stitching and tape edge', 'TAP-07'], ['Packing', 'Compression and roll packing', 'PCK-08']]
+const process_ = [
+  ...route('P-SPRING', [...foaming, ['Spring unit', 'Wire coiling, tempering and pocketing', 'SPR-04'], ...finishing]),
+  ...route('P-COIR', [...foaming, ...finishing]),
+  ...route('P-FOAM', [...foaming, ...finishing]),
+]
 
 const factors = [
-  { activity_type: 'electricity', label: 'Purchased electricity', unit: 'kWh', scope: 2, kgco2e_per_unit: 0.71, version: 'CEA-v21.0', status: 'sourced', source: 'CEA CO2 Baseline Database v21.0 (FY 2024-25 grid average)' },
-  { activity_type: 'diesel', label: 'Diesel', unit: 'L', scope: 1, kgco2e_per_unit: 2.66155, version: 'DESNZ-2026', status: 'secondary', source: 'UK DESNZ 100% mineral diesel (via third-party table; check workbook)' },
-  { activity_type: 'lpg', label: 'LPG', unit: 'kg', scope: 1, kgco2e_per_unit: 2.93936, version: 'DESNZ-2026', status: 'secondary', source: 'UK DESNZ LPG (via third-party table; check workbook)' },
-  { activity_type: 'steel', label: 'Raw material (steel)', unit: 'kg', scope: 3, kgco2e_per_unit: 2.0, version: 'placeholder-1', status: 'placeholder', source: 'Not sourced: replace with supplier figure' },
-  { activity_type: 'freight_road', label: 'Inbound road freight', unit: 'tkm', scope: 3, kgco2e_per_unit: 0.1, version: 'placeholder-1', status: 'placeholder', source: 'Not sourced: replace' },
-  { activity_type: 'commute', label: 'Employee commute', unit: 'pkm', scope: 3, kgco2e_per_unit: 0.1, version: 'placeholder-1', status: 'placeholder', source: 'Not sourced: replace' },
-]
+  ['electricity', 'Purchased electricity', 'kWh', 2, 0.71, 'CEA-v21.0', 'sourced', 'CEA CO2 Baseline Database v21.0 (FY 2024-25 grid average)'],
+  ['png', 'Piped natural gas', 'SCM', 1, 2.0, 'estimate-1', 'placeholder', 'Estimate: check against the supplier calorific value'],
+  ['diesel', 'Diesel (backup generator)', 'L', 1, 2.66155, 'DESNZ-2026', 'secondary', 'UK DESNZ 100% mineral diesel (via third-party table; check workbook)'],
+  ['lpg', 'LPG (forklifts)', 'kg', 1, 2.93936, 'DESNZ-2026', 'secondary', 'UK DESNZ LPG (via third-party table; check workbook)'],
+  ['water', 'Water supply', 'kL', 3, 0.1913, 'DESNZ-2025', 'secondary', 'UK DESNZ water supply (via Climatiq listing)'],
+  ['pu_foam', 'PU foam', 'kg', 3, 3.75, 'EUROPUR-2025', 'secondary', 'Midpoint of 2.5-5.0 quoted by EUROPUR'],
+  ['steel_wire', 'Spring steel wire', 'kg', 3, 2.3, 'EUROPUR-2025', 'secondary', 'Midpoint of 1.25-3.35 quoted by EUROPUR'],
+  ['polyester_fibre', 'Polyester fibre and felt', 'kg', 3, 3.12, 'ecoinvent-3.11', 'secondary', 'Virgin polyester fibre (via third-party calculator)'],
+  ['ticking', 'Ticking fabric (dyed, finished)', 'kg', 3, 6.0, 'placeholder-1', 'placeholder', 'Not sourced: replace with supplier figure'],
+  ['coir', 'Rubberised coir sheet', 'kg', 3, 1.2, 'placeholder-1', 'placeholder', 'Not sourced: replace with supplier figure'],
+  ['nonwoven', 'Polypropylene nonwoven', 'kg', 3, 3.0, 'placeholder-1', 'placeholder', 'Not sourced: replace'],
+  ['adhesive', 'Water-based adhesive', 'kg', 3, 2.5, 'placeholder-1', 'placeholder', 'Not sourced: replace'],
+  ['ldpe', 'LDPE packaging film', 'kg', 3, 2.5, 'placeholder-1', 'placeholder', 'Not sourced: replace'],
+  ['freight_road', 'Inbound road freight', 'tkm', 3, 0.1, 'placeholder-1', 'placeholder', 'Not sourced: replace'],
+  ['commute', 'Employee commute', 'pkm', 3, 0.1, 'placeholder-1', 'placeholder', 'Not sourced: replace'],
+].map(([activity_type, label, unit, scope, kgco2e_per_unit, version, status, source]) => ({ activity_type, label, unit, scope, kgco2e_per_unit, version, status, source }))
 const unitOf = Object.fromEntries(factors.map((f) => [f.activity_type, f.unit]))
-const plantMonthly = { lpg: 4490, steel: 19000, freight_road: 148000, commute: 90000 }
+const plantMonthly = { lpg: 320, diesel: 900, water: 620, freight_road: 62000, commute: 90000 }
 
 const SHIFTS = { A: 1.08, B: 1.02, C: 0.9 }
 const dates = []
@@ -44,14 +113,15 @@ for (let d = new Date('2025-04-01'); d <= new Date('2026-03-31'); d.setUTCDate(d
 }
 
 // Slots on the last day that wait in the approval queue.
-const pendingSlots = [['FUR-02', 'B', 'R. Nandkumar'], ['CNC-01', 'A', 'S. Iyer'], ['PCL-07', 'A', 'M. Deshpande'], ['INJ-03', 'C', 'A. Khan']]
+const pendingSlots = [['SPR-04', 'B', 'R. Nandkumar'], ['FOM-01', 'A', 'S. Iyer'], ['TAP-07', 'A', 'M. Deshpande'], ['QLT-05', 'C', 'A. Khan']]
 const last = dates.at(-1)
 
 function reading(m, date, shift, progress, source) {
   const quantity = (m.monthly / 78) * SHIFTS[shift] * (1.08 - 0.1 * progress) * jitter(0.16)
-  const night = m.asset_id === 'CNC-01' && shift === 'C' ? 0.85 : 1
+  const night = m.asset_id === 'QLT-05' && shift === 'C' ? 0.85 : 1
   const output = (quantity * m.achieved * night * jitter(0.08)) / m.benchmark_per_unit
-  const job = m.type === 'Utility' ? '' : jobs[Math.floor(random() * jobs.length)].job_id
+  // the line makes one product per shift; the coiler only ever makes spring units
+  const job = m.type === 'Utilities' ? '' : m.asset_id === 'SPR-04' ? 'MAT-PS' : jobs[(Number(date.slice(8)) + 'ABC'.indexOf(shift)) % jobs.length].job_id
   return { date, shift, asset_id: m.asset_id, job_id: job, activity_type: m.activity_type, quantity: round(quantity),
     unit: unitOf[m.activity_type], output_qty: round(output), run_hours: round(5.5 + random() * 2.3), source,
     ref: `${source === 'iot' ? 'S' : 'M'}-${m.asset_id}-${date}-${shift}` }
@@ -75,49 +145,52 @@ dates.forEach((date, i) => {
   }
 })
 
-const months = [...new Set(dates.map((d) => d.slice(0, 7)))]
-csv('machines.csv', ['asset_id', 'name', 'type', 'activity_type', 'output_unit', 'benchmark_per_unit', 'color'], machines)
-csv('jobs.csv', ['job_id', 'description'], jobs)
-csv('factors.csv', ['activity_type', 'label', 'unit', 'scope', 'kgco2e_per_unit', 'version', 'status', 'source'], factors.map((f) => ({ ...f, source: `"${f.source}"` })))
-csv('plant.csv', ['month', 'revenue_inr_lakh'], months.map((month) => ({ month, revenue_inr_lakh: round(430 * jitter(0.1)) })))
-csv('readings.csv', COLUMNS, readings)
-csv('pending.csv', ['id', 'submitted_by', 'submitted_at', ...COLUMNS], pending)
-
-// ---- LCA sample: products, BOM, derived work orders (monthly batches) ----
-// CBAM scope verified against Regulation (EU) 2023/956 Annex I: 7307, 7326 covered; 8481 not.
-const products = [
-  { product_id: 'P-FLANGE', job_id: 'JOB-2265', name: 'Weld-neck flange', cn_code: '7307 21', cbam_covered: 'yes', unit_mass_kg: 3.5, unit_price_inr: 820, scrap_rate: 0.07 },
-  { product_id: 'P-BRACKET', job_id: 'JOB-2288', name: 'Mounting bracket', cn_code: '7326 90', cbam_covered: 'yes', unit_mass_kg: 0.8, unit_price_inr: 190, scrap_rate: 0.05 },
-  { product_id: 'P-HOUSING', job_id: 'JOB-2274', name: 'Gearbox housing', cn_code: '7326 90', cbam_covered: 'yes', unit_mass_kg: 1.9, unit_price_inr: 540, scrap_rate: 0.09 },
-  { product_id: 'P-VALVE', job_id: 'JOB-2291', name: 'Valve body', cn_code: '8481 80', cbam_covered: 'no', unit_mass_kg: 2.4, unit_price_inr: 1150, scrap_rate: 0.06 },
-]
-// Bill of materials: input mass per finished unit. Factors are secondary proxies here.
-const bom = [
-  ['P-FLANGE', 'Carbon steel bar', 3.7, 'steel'],
-  ['P-BRACKET', 'Steel sheet', 0.85, 'steel'],
-  ['P-HOUSING', 'Cast steel', 2.05, 'steel'],
-  ['P-VALVE', 'Cast steel', 2.55, 'steel'],
-].map(([product_id, material, mass_kg_per_unit, factor_id]) => ({ product_id, material, mass_kg_per_unit, factor_id, dqr: 'secondary' }))
-
-// A work order = one product's output in one month, derived from the tagged pcs readings so it reconciles with the ledger.
-const pcsAssets = new Set(machines.filter((m) => m.output_unit === 'pcs').map((m) => m.asset_id))
+// A work order = one product's packed output in one month, so it reconciles with the ledger.
 const woMap = new Map()
 for (const r of readings) {
+  if (r.asset_id !== 'PCK-08') continue
   const product = products.find((p) => p.job_id === r.job_id)
-  if (!product || !pcsAssets.has(r.asset_id) || !(r.output_qty > 0)) continue
   const month = r.date.slice(0, 7)
-  const key = `${product.product_id}|${month}`
-  const wo = woMap.get(key) ?? { wo_id: `WO-${product.product_id.slice(2)}-${month}`, product_id: product.product_id, job_id: product.job_id, month, good_units: 0 }
+  const wo_id = `WO-${product.product_id.slice(2)}-${month}`
+  const wo = woMap.get(wo_id) ?? { wo_id, product_id: product.product_id, job_id: product.job_id, month, good_units: 0 }
   wo.good_units += r.output_qty
-  woMap.set(key, wo)
+  woMap.set(wo_id, wo)
 }
 const workorders = [...woMap.values()].sort((a, b) => a.wo_id.localeCompare(b.wo_id)).map((wo) => {
-  const scrap = products.find((p) => p.product_id === wo.product_id).scrap_rate
-  return { ...wo, good_units: round(wo.good_units), scrap_units: round(wo.good_units * scrap * jitter(0.3)) }
+  const good = Math.round(wo.good_units)
+  return { ...wo, good_units: good, scrap_units: Math.round(good * products.find((p) => p.product_id === wo.product_id).scrap_rate * jitter(0.3)) }
 })
-csv('products.csv', ['product_id', 'job_id', 'name', 'cn_code', 'cbam_covered', 'unit_mass_kg', 'unit_price_inr', 'scrap_rate'], products)
-csv('bom.csv', ['product_id', 'material', 'mass_kg_per_unit', 'factor_id', 'dqr'], bom)
+
+// Materials received: BOM x output (plus scrap), spread over the month's working days.
+const months = [...new Set(dates.map((d) => d.slice(0, 7)))]
+for (const month of months) {
+  const days = dates.filter((d) => d.startsWith(month))
+  const kg = {}
+  for (const wo of workorders.filter((w) => w.month === month)) {
+    const p = products.find((x) => x.product_id === wo.product_id)
+    for (const b of bom.filter((x) => x.product_id === p.product_id)) kg[b.factor_id] = (kg[b.factor_id] ?? 0) + b.mass_kg_per_unit * (1 + p.scrap_rate) * wo.good_units
+  }
+  for (const date of days) for (const [activity_type, total] of Object.entries(kg)) {
+    readings.push({ date, asset_id: 'PLANT', activity_type, quantity: round(total / days.length), unit: 'kg', source: 'manual', ref: `M-${activity_type}-${date}` })
+  }
+}
+
+// A few serial numbers per batch, for the passport.
+const units = workorders.flatMap((w) => [1, 2, 3].map((n) => ({ serial: `KV-${w.product_id.slice(2)}-${w.month.replace('-', '')}-${String(n).padStart(4, '0')}`, product_id: w.product_id, wo_id: w.wo_id })))
+
+const quoted = (rows, ...keys) => rows.map((r) => ({ ...r, ...Object.fromEntries(keys.map((k) => [k, `"${r[k]}"`])) }))
+csv('machines.csv', ['asset_id', 'name', 'type', 'activity_type', 'output_unit', 'benchmark_per_unit', 'color'], machines)
+csv('jobs.csv', ['job_id', 'description'], quoted(jobs, 'description'))
+csv('factors.csv', ['activity_type', 'label', 'unit', 'scope', 'kgco2e_per_unit', 'version', 'status', 'source'], quoted(factors, 'label', 'source'))
+csv('plant.csv', ['month', 'revenue_inr_lakh'], months.map((month) => ({ month, revenue_inr_lakh: round(435 * jitter(0.1)) })))
+csv('readings.csv', COLUMNS, readings)
+csv('pending.csv', ['id', 'submitted_by', 'submitted_at', ...COLUMNS], pending)
+csv('products.csv', ['product_id', 'job_id', 'name', 'hsn_code', 'unit_mass_kg', 'unit_price_inr', 'scrap_rate'], quoted(products, 'name'))
+csv('bom.csv', ['product_id', 'part', 'material', 'mass_kg_per_unit', 'factor_id', 'dqr'], quoted(bom, 'material'))
+csv('chemicals.csv', ['material', 'stage', 'chemical', 'cas', 'role', 'amount', 'basis'], quoted(chemicals, 'stage', 'chemical', 'role'))
+csv('process.csv', ['product_id', 'seq', 'stage', 'sub_process', 'asset_id'], quoted(process_, 'sub_process'))
 csv('workorders.csv', ['wo_id', 'product_id', 'job_id', 'month', 'good_units', 'scrap_units'], workorders)
+csv('units.csv', ['serial', 'product_id', 'wo_id'], units)
 
 // Upload examples: Sunday overtime, one shift per format so all three can be imported.
 const example = (shift) => machines.slice(0, 4).map((m) => ({ ...reading(m, '2026-03-29', shift, 1, 'manual'), source: '' }))

@@ -27,7 +27,7 @@ export default function Analytics({ data, model, filters }) {
     }
   }, [data, model, filters])
   const { b } = view
-  const scope = filters.machine ? 'selected machine' : 'machines that count pieces'
+  const scope = filters.machine ? 'selected machine' : 'finished mattresses against all machine electricity'
   const card = (title, sub, config, label, tall) => (
     <section className="card"><h2>{title}</h2><p className="muted">{sub}</p>
       {config.data.labels.length ? <Plot config={config} label={label} tall={tall} /> : <p className="loading">No readings match these filters.</p>}

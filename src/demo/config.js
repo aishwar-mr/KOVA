@@ -3,8 +3,8 @@ export const PERIODS = ['This month', 'Latest day', 'Last 7 days', 'Last 3 month
 export const SCOPE_COLORS = ['#b4472e', '#c0851a', '#2f7f9e']
 
 export const USERS = {
-  admin: { name: 'Priya Sharma', title: 'Plant Admin', short: 'P. Sharma', initials: 'PS', email: 'priya@apexprecision.in' },
-  operator: { name: 'Ramesh Nandkumar', title: 'Production Operator · Shift B', short: 'R. Nandkumar', initials: 'RN', email: 'ramesh@apexprecision.in' },
+  admin: { name: 'Priya Sharma', title: 'Plant Admin', short: 'P. Sharma', initials: 'PS', email: 'priya@sampleplant.example' },
+  operator: { name: 'Ramesh Nandkumar', title: 'Production Operator · Shift B', short: 'R. Nandkumar', initials: 'RN', email: 'ramesh@sampleplant.example' },
 }
 
 export const NAV = {

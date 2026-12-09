@@ -1,8 +1,11 @@
 asset_id,name,type,activity_type,output_unit,benchmark_per_unit,color
-CNC-01,CNC Lathe #1,Machining,electricity,pcs,6,#157a52
-FUR-02,Induction Furnace,Melting,electricity,pcs,57,#b4472e
-INJ-03,Injection Moulder,Moulding,electricity,pcs,0.9,#c0851a
-CMP-04,Air Compressor,Utility,electricity,m3,0.12,#2f7f9e
-BLR-05,Steam Boiler,Utility,diesel,t steam,70,#7a5cb4
-WLD-06,Welding Station,Fabrication,electricity,joints,1.4,#0f9e6e
-PCL-07,Powder Coating Line,Finishing,electricity,pcs,3.5,#c94f7c
+FOM-01,Slabstock foam pouring line,Foaming,electricity,kg foam,0.216,#157a52
+FOM-02,Foam curing exhaust and scrubber,Foaming,electricity,kg foam,0.134,#0f9e6e
+CUT-03,CNC foam contour cutter,Cutting,electricity,m2,0.115,#c0851a
+SPR-04,Pocket spring coiler,Spring unit,electricity,springs,0.00598,#b4472e
+QLT-05,Multi-needle quilting machine,Quilting,electricity,m2,0.258,#2f7f9e
+ADH-06,Adhesive spray and lamination,Assembly,electricity,units,0.682,#7a5cb4
+TAP-07,Tape edge machine,Closing,electricity,units,0.633,#c94f7c
+PCK-08,Compression and roll packing,Packing,electricity,pcs,0.849,#5b7a2e
+CMP-09,Screw air compressor,Utilities,electricity,m3,0.0966,#4a5a66
+OVN-10,Gas-fired thermobond wadding oven,Wadding,png,kg wadding,0.237,#8a4b2a

@@ -104,12 +104,14 @@ export function breakdown(rows, model, filters) {
   // Output can only be added up in one unit: the selected machine's, or all machines that count pieces.
   const counted = model.machines.filter((m) => (filters.machine ? m.asset_id === filters.machine : m.output_unit === 'pcs'))
   const own = Object.fromEntries(counted.map((m) => [m.asset_id, m]))
+  // Plant view: a finished piece carries the electricity of every machine, but is counted only once, at packing.
+  const powered = Object.fromEntries((filters.machine ? counted : model.machines.filter((m) => m.activity_type === 'electricity')).map((m) => [m.asset_id, m]))
   const months = {}
   for (const r of matching) {
-    if (!(r.output_qty > 0) || own[r.asset_id]?.activity_type !== r.activity_type) continue
+    if (powered[r.asset_id]?.activity_type !== r.activity_type) continue
     const m = (months[r.date.slice(0, 7)] ??= { month: r.date.slice(0, 7), energy: 0, output: 0, t: 0 })
     m.energy += r.quantity
-    m.output += r.output_qty
+    m.output += own[r.asset_id] ? r.output_qty ?? 0 : 0
     m.t += tonnes(r)
   }
 

@@ -100,7 +100,7 @@ export default function App() {
       <div className="main">
         <div className="topbar">
           <button className="menu-toggle" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button>
-          <h1><small>Apex Precision Manufacturing</small>{title}</h1>
+          <h1><small>Sample Mattress Plant (fictitious)</small>{title}</h1>
           {(current === 'dashboard' || View) && (
             <div className="filters">
               {Object.entries(options).map(([key, [label, list]]) => (

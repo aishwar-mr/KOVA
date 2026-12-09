@@ -1,5 +1,4 @@
-product_id,job_id,name,cn_code,cbam_covered,unit_mass_kg,unit_price_inr,scrap_rate
-P-FLANGE,JOB-2265,Weld-neck flange,7307 21,yes,3.5,820,0.07
-P-BRACKET,JOB-2288,Mounting bracket,7326 90,yes,0.8,190,0.05
-P-HOUSING,JOB-2274,Gearbox housing,7326 90,yes,1.9,540,0.09
-P-VALVE,JOB-2291,Valve body,8481 80,no,2.4,1150,0.06
+product_id,job_id,name,hsn_code,unit_mass_kg,unit_price_inr,scrap_rate
+P-SPRING,MAT-PS,"Pocket spring mattress, queen 8 in",9404 29,28.15,18500,0.05
+P-COIR,MAT-CF,"Rubberised coir and foam mattress, queen 5 in",9404 29,25.85,9800,0.04
+P-FOAM,MAT-FO,"Orthopaedic memory foam mattress, queen 6 in",9404 21,24.3,15200,0.08
