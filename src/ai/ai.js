@@ -20,7 +20,13 @@ export function facts(rows, model, filters, lm) {
 
 // Calls the backend function (keys and model choice live there). Throws an Error with a plain message.
 export async function request(body, fetcher = fetch) {
-  const res = await fetcher(`${SUPABASE_URL}/functions/v1/ai`, { method: 'POST', headers: { authorization: `Bearer ${await accessToken()}`, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  let res
+  try {
+    res = await fetcher(`${SUPABASE_URL}/functions/v1/ai`, { method: 'POST', headers: { authorization: `Bearer ${await accessToken()}`, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(90000) })
+  } catch (e) {
+    if (e?.name === 'TimeoutError' || e?.name === 'AbortError') throw new Error('The AI took too long. Try again.')
+    throw e
+  }
   const j = await res.json().catch(() => ({}))
   if (res.ok) return j
   throw new Error(res.status === 503 ? 'All AI models are unavailable right now.' : res.status === 429 ? 'Hourly limit reached. Try again later.' : j.error ?? 'The AI could not answer.')

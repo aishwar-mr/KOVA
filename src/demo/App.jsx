@@ -101,7 +101,7 @@ export default function App() {
       if (!confirm('Reset the demo? This also clears every entry, approval and import saved in the shared database.')) return
       await request({ mode: 'reset' }).catch((e) => setToast(e.message))
     }
-    setSaved((s) => ({ ...s, resolved: {}, added: [], submitted: [], track: [] }))
+    setSaved((s) => ({ ...s, resolved: {}, added: [], track: [] }))
     refresh()
   }
   const decide = (id, how) => request({ mode: 'decide', id: Number(id.slice(1)), status: how }).then(refresh, (e) => { setToast(e.message); refresh() })

@@ -79,7 +79,7 @@ test('summary maths', () => {
 })
 
 test('database entries count only once approved, and show in any browser', () => {
-  const saved = (extra) => ({ role: 'admin', resolved: {}, added: [], submitted: [], ...extra })
+  const saved = (extra) => ({ role: 'admin', resolved: {}, added: [], ...extra })
   const row = check({}).rows[0]
   const entry = (status) => ({ id: 'd1', by: 'op', at: '', row, status })
   const remote = (status, approved = []) => ({ approved, queue: [entry(status)] })
@@ -133,7 +133,7 @@ test('period ranges', () => {
 
 test('bad storage is ignored', () => {
   for (const raw of [null, 'nope', 'null', '{"role":"root","resolved":{"1":"<b>"},"added":5}']) {
-    assert.deepEqual(parseState(raw), { role: null, resolved: {}, added: [], submitted: [], track: [] })
+    assert.deepEqual(parseState(raw), { role: null, resolved: {}, added: [], track: [] })
   }
   assert.equal(validate([null, 'x'], model).rows.length, 0)
 })
