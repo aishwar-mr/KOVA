@@ -119,6 +119,8 @@ for (const width of [1280, 360]) {
     await page.getByRole('row', { name: /Pocket spring/ }).first().click()
     await page.getByTestId('hash').waitFor({ timeout: 5000 })
     expect((await page.getByTestId('hash').textContent()).length === 64, 'fingerprint not a SHA-256 hex')
+    await page.getByTestId('flow').waitFor({ timeout: 3000 })
+    expect((await page.getByTestId('flow').textContent()).includes('Returned material'), 'no circularity block')
     const stageCount = await page.locator('.stage-bar i').count()
     expect(stageCount === 3, `expected 3 stages, got ${stageCount}`)
     await fits('lca')

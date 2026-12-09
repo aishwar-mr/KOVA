@@ -121,7 +121,7 @@ test('bad storage is ignored', () => {
 })
 
 import { csvObjects as _csv } from './parse.js'
-import { auditCsv, computeBatch, fingerprint, lcaModel } from '../lca/engine.js'
+import { auditCsv, circularity, computeBatch, fingerprint, lcaModel } from '../lca/engine.js'
 import { processView } from '../lca/process.js'
 
 const lca = lcaModel({ model, products: _csv(read('products.csv')), bom: _csv(read('bom.csv')), workorders: _csv(read('workorders.csv')) })
@@ -169,6 +169,17 @@ test('process stages add up to the batch footprint', () => {
     assert.ok(Math.abs(sum + view.materials + view.shared - result.total) < 1e-6)
     assert.equal(view.stages.find((s) => s.stage === 'Other tagged readings'), undefined, 'a reading sits outside the route')
     assert.ok(view.stages.every((s) => s.steps.every((x) => x.kgco2e > 0)), `empty step in ${wo.wo_id}`)
+  }
+})
+
+test('mass balance and circularity', () => {
+  for (const wo of lca.orders) {
+    const c = circularity(wo, lca)
+    assert.ok(Math.abs(c.input - c.product - c.waste) < 1e-6)
+    assert.ok(Math.abs(c.virgin + c.recycled - c.input) < 1e-6)
+    assert.ok(c.waste > 0 && c.recycledPct >= 0 && c.recycledPct < 100 && c.recoverablePct > 0 && c.recoverablePct <= 100, wo.wo_id)
+    // the same input mass drives the materials footprint
+    assert.ok(Math.abs(c.product / wo.good_units - wo.product.unit_mass_kg) < 1e-6)
   }
 })
 

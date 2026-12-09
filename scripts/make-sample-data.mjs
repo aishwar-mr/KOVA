@@ -36,31 +36,33 @@ const jobs = products.map((p) => ({ job_id: p.job_id, description: p.name }))
 
 // Queen 1.98 x 1.52 m (3.01 m2). Mass per finished unit = area x thickness x density, or area x GSM.
 const bom = [
-  ['P-SPRING', 'Pocket spring unit', 'Tempered high-carbon steel wire, 2.0 mm', 14, 'steel_wire'],
-  ['P-SPRING', 'Spring pockets', 'Polypropylene spunbond nonwoven, 70 GSM', 1.1, 'nonwoven'],
-  ['P-SPRING', 'Insulator pads', 'Needle-punched polyester felt, 300 GSM x 2', 1.8, 'polyester_fibre'],
-  ['P-SPRING', 'Comfort layer', 'HR PU foam, 40 kg/m3, 40 mm', 4.8, 'pu_foam'],
-  ['P-SPRING', 'Edge support', 'PU foam, 32 kg/m3', 1.5, 'pu_foam'],
-  ['P-SPRING', 'Ticking', 'Knitted polyester jacquard, 300 GSM, FR finish', 2.5, 'ticking'],
-  ['P-SPRING', 'Quilt fill', 'Thermobonded polyester wadding, 200 GSM x 2', 1.2, 'polyester_fibre'],
-  ['P-SPRING', 'Adhesive', 'Water-based polychloroprene adhesive', 0.45, 'adhesive'],
-  ['P-SPRING', 'Packaging', 'LDPE film', 0.8, 'ldpe'],
-  ['P-COIR', 'Core', 'Rubberised coir sheet, 80 kg/m3, 75 mm', 18, 'coir'],
-  ['P-COIR', 'Support layer', 'PU foam, 32 kg/m3, 25 mm', 2.4, 'pu_foam'],
-  ['P-COIR', 'Comfort layer', 'Supersoft PU foam, 22 kg/m3, 25 mm', 1.65, 'pu_foam'],
-  ['P-COIR', 'Ticking', 'Woven polyester damask, 220 GSM, FR finish', 1.85, 'ticking'],
-  ['P-COIR', 'Quilt fill', 'Thermobonded polyester wadding, 150 GSM x 2', 0.9, 'polyester_fibre'],
-  ['P-COIR', 'Adhesive', 'Water-based polychloroprene adhesive', 0.35, 'adhesive'],
-  ['P-COIR', 'Packaging', 'LDPE film', 0.7, 'ldpe'],
-  ['P-FOAM', 'Base', 'HR PU foam, 40 kg/m3, 100 mm', 12, 'pu_foam'],
-  ['P-FOAM', 'Comfort layer', 'Memory PU foam, 50 kg/m3, 50 mm', 7.5, 'pu_foam'],
-  ['P-FOAM', 'Ticking', 'Knitted polyester, 300 GSM, FR finish', 2.5, 'ticking'],
-  ['P-FOAM', 'Quilt fill', 'Thermobonded polyester wadding, 200 GSM x 2', 1.2, 'polyester_fibre'],
-  ['P-FOAM', 'Adhesive', 'Water-based polychloroprene adhesive', 0.3, 'adhesive'],
-  ['P-FOAM', 'Packaging', 'LDPE film', 0.8, 'ldpe'],
-].map(([product_id, part, material, mass_kg_per_unit, factor_id]) => ({ product_id, part, material, mass_kg_per_unit, factor_id, dqr: 'secondary' }))
+  ['P-SPRING', 'Pocket spring unit', 'Tempered high-carbon steel wire, 2.0 mm', 14, 'steel_wire', 25, 95, 'Steel scrap recycling'],
+  ['P-SPRING', 'Spring pockets', 'Polypropylene spunbond nonwoven, 70 GSM', 1.1, 'nonwoven', 0, 0, 'Energy recovery'],
+  ['P-SPRING', 'Insulator pads', 'Needle-punched polyester felt, 300 GSM x 2', 1.8, 'polyester_fibre', 0, 60, 'Fibre shredding'],
+  ['P-SPRING', 'Comfort layer', 'HR PU foam, 40 kg/m3, 40 mm', 4.8, 'pu_foam', 0, 70, 'Rebonded foam'],
+  ['P-SPRING', 'Edge support', 'PU foam, 32 kg/m3', 1.5, 'pu_foam', 10, 70, 'Rebonded foam'],
+  ['P-SPRING', 'Ticking', 'Knitted polyester jacquard, 300 GSM, FR finish', 2.5, 'ticking', 0, 40, 'Textile recycling'],
+  ['P-SPRING', 'Quilt fill', 'Thermobonded polyester wadding, 200 GSM x 2', 1.2, 'polyester_fibre', 30, 60, 'Fibre shredding'],
+  ['P-SPRING', 'Adhesive', 'Water-based polychloroprene adhesive', 0.45, 'adhesive', 0, 0, 'Not separable'],
+  ['P-SPRING', 'Packaging', 'LDPE film', 0.8, 'ldpe', 0, 0, 'Packaging collection'],
+  ['P-COIR', 'Core', 'Rubberised coir sheet, 80 kg/m3, 75 mm', 18, 'coir', 0, 50, 'Composite board or fuel'],
+  ['P-COIR', 'Support layer', 'PU foam, 32 kg/m3, 25 mm', 2.4, 'pu_foam', 0, 70, 'Rebonded foam'],
+  ['P-COIR', 'Comfort layer', 'Supersoft PU foam, 22 kg/m3, 25 mm', 1.65, 'pu_foam', 0, 70, 'Rebonded foam'],
+  ['P-COIR', 'Ticking', 'Woven polyester damask, 220 GSM, FR finish', 1.85, 'ticking', 0, 40, 'Textile recycling'],
+  ['P-COIR', 'Quilt fill', 'Thermobonded polyester wadding, 150 GSM x 2', 0.9, 'polyester_fibre', 30, 60, 'Fibre shredding'],
+  ['P-COIR', 'Adhesive', 'Water-based polychloroprene adhesive', 0.35, 'adhesive', 0, 0, 'Not separable'],
+  ['P-COIR', 'Packaging', 'LDPE film', 0.7, 'ldpe', 0, 0, 'Packaging collection'],
+  ['P-FOAM', 'Base', 'HR PU foam, 40 kg/m3, 100 mm', 12, 'pu_foam', 0, 70, 'Rebonded foam'],
+  ['P-FOAM', 'Comfort layer', 'Memory PU foam, 50 kg/m3, 50 mm', 7.5, 'pu_foam', 0, 70, 'Rebonded foam'],
+  ['P-FOAM', 'Ticking', 'Knitted polyester, 300 GSM, FR finish', 2.5, 'ticking', 0, 40, 'Textile recycling'],
+  ['P-FOAM', 'Quilt fill', 'Thermobonded polyester wadding, 200 GSM x 2', 1.2, 'polyester_fibre', 30, 60, 'Fibre shredding'],
+  ['P-FOAM', 'Adhesive', 'Water-based polychloroprene adhesive', 0.3, 'adhesive', 0, 0, 'Not separable'],
+  ['P-FOAM', 'Packaging', 'LDPE film', 0.8, 'ldpe', 0, 0, 'Packaging collection'],
+].map(([product_id, part, material, mass_kg_per_unit, factor_id, recycled_pct, recoverable_pct, recovery]) =>
+  ({ product_id, part, material, mass_kg_per_unit, factor_id, dqr: 'secondary', recycled_pct, recoverable_pct, recovery }))
 for (const p of products) p.unit_mass_kg = round(bom.filter((b) => b.product_id === p.product_id).reduce((a, b) => a + b.mass_kg_per_unit, 0), 2)
 
+// recycled_pct: share of the input that is returned (recycled) material; recoverable_pct: share of the part a recycler can recover at end of life. Both are estimates.
 // Chemistry for the passport and recycler record. Describes materials already counted in the BOM: never add it to footprints.
 const chemicals = [
   ['PU foam', 'Foaming', 'Polyether polyol (triol, MW 3000)', '9082-00-2', 'Backbone polymer', 100, 'pphp'],
@@ -186,7 +188,7 @@ csv('plant.csv', ['month', 'revenue_inr_lakh'], months.map((month) => ({ month, 
 csv('readings.csv', COLUMNS, readings)
 csv('pending.csv', ['id', 'submitted_by', 'submitted_at', ...COLUMNS], pending)
 csv('products.csv', ['product_id', 'job_id', 'name', 'hsn_code', 'unit_mass_kg', 'unit_price_inr', 'scrap_rate'], quoted(products, 'name'))
-csv('bom.csv', ['product_id', 'part', 'material', 'mass_kg_per_unit', 'factor_id', 'dqr'], quoted(bom, 'material'))
+csv('bom.csv', ['product_id', 'part', 'material', 'mass_kg_per_unit', 'factor_id', 'dqr', 'recycled_pct', 'recoverable_pct', 'recovery'], quoted(bom, 'material'))
 csv('chemicals.csv', ['material', 'stage', 'chemical', 'cas', 'role', 'amount', 'basis'], quoted(chemicals, 'stage', 'chemical', 'role'))
 csv('process.csv', ['product_id', 'seq', 'stage', 'sub_process', 'asset_id'], quoted(process_, 'sub_process'))
 csv('workorders.csv', ['wo_id', 'product_id', 'job_id', 'month', 'good_units', 'scrap_units'], workorders)

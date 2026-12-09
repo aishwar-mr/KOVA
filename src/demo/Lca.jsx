@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { auditCsv, computeBatch, fingerprint } from '../lca/engine.js'
+import { auditCsv, circularity, computeBatch, fingerprint } from '../lca/engine.js'
 import { month, n0, n1 } from './format.js'
 
 const kg = (x) => (x >= 100 ? n0(x) : x.toFixed(x >= 10 ? 1 : 2))
@@ -54,13 +54,14 @@ export default function Lca({ data, lca }) {
             </tbody>
           </table></div>
         </section>
-        {selected && <Detail result={selected} />}
+        {selected && <Detail result={selected} lca={lca} />}
       </div>
     </>
   )
 }
 
-function Detail({ result }) {
+function Detail({ result, lca }) {
+  const flow = useMemo(() => circularity(result.wo, lca), [result, lca])
   const [hash, setHash] = useState('')
   useEffect(() => { let ok = true; setHash(''); fingerprint(result.lineage).then((h) => ok && setHash(h)); return () => { ok = false } }, [result])
   const stages = ['Materials', 'Process energy', 'Facility overhead'].map((stage) => ({
@@ -84,7 +85,22 @@ function Detail({ result }) {
       <div className="stage-bar" role="img" aria-label={`Stages: ${stages.map((s) => `${s.stage} ${pct(s.kgco2e).toFixed(0)}%`).join(', ')}`}>
         {stages.map((s) => <i key={s.stage} style={{ width: `${pct(s.kgco2e)}%`, background: STAGE_COLOR[s.stage] }} title={`${s.stage} ${pct(s.kgco2e).toFixed(0)}%`} />)}
       </div>
-      <ul className="legend">{stages.map((s) => <li key={s.stage}><i style={{ background: STAGE_COLOR[s.stage] }} />{s.stage} · {kg(s.kgco2e)} kg · {pct(s.kgco2e).toFixed(0)}%</li>)}</ul>
+      <ul className="legend">{stages.map((s) => <li key={s.stage}><i style={{ background: STAGE_COLOR[s.stage] }} />{s.stage} · {kg(s.kgco2e)} kgCO₂e · {pct(s.kgco2e).toFixed(0)}%</li>)}</ul>
+
+      <h3>Material flow and circularity</h3>
+      <div className="cross" data-testid="flow">
+        {[['Input', `${n0(flow.input)} kg`], ['Product', `${n0(flow.product)} kg`], ['Factory scrap', `${n0(flow.waste)} kg`], ['Returned material', `${flow.recycledPct.toFixed(1)}%`]].map(([label, value]) => (
+          <div key={label}><p className="muted">{label}</p><p>{value}</p></div>
+        ))}
+      </div>
+      <p className="muted">Input = product + factory scrap. Returned material is recycled content in the input; virgin material is the rest ({n0(flow.virgin)} kg). A recycler could recover about <b>{flow.recoverablePct.toFixed(0)}%</b> of the product's mass at end of life ({(flow.recoverable / result.wo.good_units).toFixed(2)} kg per mattress).</p>
+      <div className="scroll"><table>
+        <thead><tr>{['Part', 'Per mattress', 'Recycled content', 'Recoverable', 'Recovery route'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>{flow.lines.map((l) => (
+          <tr key={l.part}><th scope="row">{l.part}</th><td>{(l.product / result.wo.good_units).toFixed(2)} kg</td><td>{l.recycled_pct}%</td><td>{l.recoverable_pct}%</td><td>{l.recovery}</td></tr>
+        ))}</tbody>
+      </table></div>
+      <p className="muted">Recycled content and recoverability are estimates, not supplier data.</p>
 
       <h3>Allocation cross-check</h3>
       <p className="muted">Per-unit footprint if facility overhead were shared by each key. A wide spread means the allocation choice matters.</p>

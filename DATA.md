@@ -102,7 +102,7 @@ These files drive the product footprint and, later, the passport. All synthetic.
 | File | One row per | Columns |
 |---|---|---|
 | `products.csv` | product | product_id, job_id (links to readings), name, hsn_code, unit_mass_kg, unit_price_inr, scrap_rate |
-| `bom.csv` | part | product_id, part, material, mass_kg_per_unit, factor_id (from factors.csv), dqr |
+| `bom.csv` | part | product_id, part, material, mass_kg_per_unit, factor_id (from factors.csv), dqr, recycled_pct (returned material in the input), recoverable_pct (recoverable at end of life), recovery (route). The last three are estimates |
 | `workorders.csv` | batch (one product, one month) | wo_id, product_id, job_id, month, good_units, scrap_units |
 | `process.csv` | process step | product_id, seq, stage, sub_process, asset_id |
 | `chemicals.csv` | substance in a material | material, stage, chemical, cas, role, amount, basis (pphp = parts per hundred polyol) |

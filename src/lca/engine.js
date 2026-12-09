@@ -18,7 +18,7 @@ export function lcaModel({ model, products, bom, workorders, steps = [], chemica
     ...p, unit_mass_kg: Number(p.unit_mass_kg), unit_price_inr: Number(p.unit_price_inr), scrap_rate: Number(p.scrap_rate),
   }]))
   const bomByProduct = {}
-  for (const b of bom) (bomByProduct[b.product_id] ??= []).push({ ...b, mass_kg_per_unit: Number(b.mass_kg_per_unit), factor: factor[b.factor_id] })
+  for (const b of bom) (bomByProduct[b.product_id] ??= []).push({ ...b, mass_kg_per_unit: Number(b.mass_kg_per_unit), recycled_pct: Number(b.recycled_pct) || 0, recoverable_pct: Number(b.recoverable_pct) || 0, factor: factor[b.factor_id] })
   const orders = workorders.map((w) => ({ ...w, good_units: Number(w.good_units), scrap_units: Number(w.scrap_units), product: prod[w.product_id] }))
     .filter((w) => w.product && w.good_units > 0)
   // utilities (compressed air) serve every batch, so they are shared, not tagged
@@ -98,6 +98,21 @@ export function computeBatch(wo, lm, rows) {
     wo, parts, total, perUnit, scope1, scope2, perUnitUnder, spreadPct,
     dqrScore, rating: RATING(dqrScore), lineage,
   }
+}
+
+// Mass balance and circularity of one batch: what came in, what left as product, what was lost as factory scrap.
+// Recycled content and recoverability are per-part estimates from bom.csv.
+export function circularity(wo, lm) {
+  const lines = (lm.bomByProduct[wo.product_id] ?? []).map((b) => {
+    const input = b.mass_kg_per_unit * (1 + wo.product.scrap_rate) * wo.good_units
+    const product = b.mass_kg_per_unit * wo.good_units
+    return { part: b.part, material: b.material, recovery: b.recovery, recycled_pct: b.recycled_pct, recoverable_pct: b.recoverable_pct,
+      input, product, recycled: (input * b.recycled_pct) / 100, recoverable: (product * b.recoverable_pct) / 100 }
+  })
+  const sum = (key) => lines.reduce((a, l) => a + l[key], 0)
+  const input = sum('input'), product = sum('product')
+  return { lines, input, product, waste: input - product, recycled: sum('recycled'), virgin: input - sum('recycled'),
+    recycledPct: input ? (sum('recycled') / input) * 100 : 0, recoverable: sum('recoverable'), recoverablePct: product ? (sum('recoverable') / product) * 100 : 0 }
 }
 
 export const fingerprint = (lineage) => sha256(JSON.stringify(lineage))
