@@ -9,3 +9,6 @@ dist/
 supabase/.env
 .env*
 supabase/.temp/
+
+# agent worktrees and local Claude state
+.claude/
