@@ -166,7 +166,7 @@ export function buildData(model, saved, remote = { approved: [], queue: [] }) {
 
 // localStorage is user-editable: keep only the shape we write. Rows are re-validated after data loads.
 export function parseState(raw) {
-  const clean = { role: null, resolved: {}, added: [], submitted: [], track: [] }
+  const clean = { role: null, resolved: {}, added: [], track: [] }
   try {
     const s = JSON.parse(raw)
     if (['admin', 'operator', 'manufacturer'].includes(s?.role)) clean.role = s.role
@@ -174,7 +174,6 @@ export function parseState(raw) {
       if (how === 'approved' || how === 'rejected') clean.resolved[id] = how
     }
     if (Array.isArray(s?.added)) clean.added = s.added
-    if (Array.isArray(s?.submitted)) clean.submitted = s.submitted
     if (Array.isArray(s?.track)) clean.track = s.track.filter((e) => typeof e?.serial === 'string' && TYPES.includes(e.type) && Number.isFinite(e.at) && (e.type !== 'report' || (Math.abs(e.lat) <= 90 && Math.abs(e.lng) <= 180)))
   } catch { /* corrupt storage: start fresh */ }
   return clean
