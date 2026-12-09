@@ -1,5 +1,5 @@
 // Headless check. `npm run check` tests the built site; `npm run check -- <url>` tests a deployed one.
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 
@@ -187,8 +187,32 @@ for (const width of [1280, 360]) {
     await fits('passport')
     await shot('passport')
     const serial = await page.getByLabel('Serial').inputValue()
+    // Scan the QR codes as a phone would: draw each one, decode it, and open what it points to.
+    await page.addScriptTag({ path: 'node_modules/jsqr/dist/jsQR.js' })
+    const scanned = await page.evaluate(async () => {
+      const read = async (svg) => {
+        const img = new Image()
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 600
+        const ctx = canvas.getContext('2d')
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 600, 600); ctx.drawImage(img, 0, 0, 600, 600)
+        return jsQR(ctx.getImageData(0, 0, 600, 600).data, 600, 600)?.data
+      }
+      return Promise.all([...document.querySelectorAll('.qr svg')].map(read))
+    })
+    expect(scanned[0]?.endsWith(`#/p/${serial}`) && scanned[1]?.endsWith(`#/passport/${serial}`), `QR codes decode to ${scanned}`)
+    // Save the label: PDF with both codes, and each code alone as PNG and SVG.
+    const grab = async (name) => { const wait = page.waitForEvent('download', { timeout: 5000 }); await page.getByRole('button', { name, exact: true }).first().click(); const d = await wait; return [d.suggestedFilename(), readFileSync(await d.path())] }
+    const [pdfName, pdf] = await grab('Save label as PDF')
+    expect(pdfName === `${serial}-label.pdf` && pdf.subarray(0, 5).toString() === '%PDF-', 'label PDF download')
+    const [pngName, png] = await grab('PNG')
+    expect(pngName.endsWith('.png') && png.subarray(1, 4).toString() === 'PNG', 'QR PNG download')
+    const [svgName, svg] = await grab('SVG')
+    expect(svgName.endsWith('.svg') && svg.toString().includes('<svg'), 'QR SVG download')
     const pub = await browser.newPage({ viewport: { width, height: 800 } })
-    await pub.goto(`${base}app/#/p/${serial}`, { waitUntil: 'networkidle' })
+    await pub.goto(scanned[0], { waitUntil: 'networkidle' })
     await pub.getByText('Flammability (FR)').waitFor({ timeout: 5000 })
     expect((await pub.getByText('Bill of materials').count()) === 0 && (await pub.getByText('BIS licence').count()) === 0, 'consumer view leaks full record')
     expect(await pub.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow on consumer passport')

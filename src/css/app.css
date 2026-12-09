@@ -224,7 +224,7 @@ button.link{border:0;background:none;text-decoration:underline;cursor:pointer}
   .card{break-inside:avoid;border:1px solid #bbb}.scroll{overflow:visible}
 }
 .qr{width:150px;height:150px;background:#fff}.qr svg{display:block;width:100%;height:100%}
-.labels{display:flex;flex-wrap:wrap;gap:24px}.labels figure{margin:0;text-align:center}.labels figcaption small{display:block}
+.save{justify-content:center;margin-top:8px}.labels figcaption .row .ghost{padding:6px 12px}.labels{display:flex;flex-wrap:wrap;gap:24px}.labels figure{margin:0;text-align:center}.labels figcaption small{display:block}
 .public{max-width:720px;margin:0 auto}
 .card h4{font-size:var(--fs-sm);margin:14px 0 4px}
 @media print{.print-qr .card:not(.labels),.print-qr .note,.print-qr .row,.print-qr .topbar{display:none!important}.labels{border:0}}
