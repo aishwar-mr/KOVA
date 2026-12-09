@@ -8,6 +8,7 @@ import Esg from './Esg.jsx'
 import Machines from './Machines.jsx'
 import Lca from './Lca.jsx'
 import Process from './Process.jsx'
+import Audit from './Audit.jsx'
 import { loadLca } from '../lca/loadLca.js'
 import { NAV, PERIODS, SHIFTS, USERS } from './config.js'
 import { buildData, emptyFilters, parseState } from './logic.js'
@@ -17,7 +18,7 @@ import { alerts, record, registry } from '../track/track.js'
 import { csvObjects } from '../data/parse.js'
 
 const KEY = 'karbon-demo'
-const FILTERED = { analytics: Analytics, esg: Esg, machines: Machines }
+const FILTERED = { analytics: Analytics, esg: Esg, machines: Machines, audit: Audit }
 const load = () => {
   try { return parseState(localStorage.getItem(KEY)) } catch { return parseState(null) }
 }
@@ -154,7 +155,7 @@ export default function App() {
               ? (current === 'lca' ? <Lca data={data} lca={lca} /> : <Process data={data} lca={lca} model={model} />)
               : <p className="loading" role="status">Loading product data…</p>)
             : View
-            ? <View data={data} model={model} filters={filters} />
+            ? <View data={data} model={model} filters={filters} lca={lca} />
             : <div className="card empty"><h2>{title}</h2><p>This page is coming in a later build step.</p><a className="btn" href="#/dashboard">Back to dashboard</a></div>}
         </main>
         {toast && <p className="toast" role="status">{toast}</p>}

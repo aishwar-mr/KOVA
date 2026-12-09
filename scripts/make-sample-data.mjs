@@ -13,6 +13,8 @@ const csv = (file, header, rows) =>
 
 // A fictitious mattress plant, about 3,000 queen mattresses a month. Levels are engineering estimates, see DATA.md.
 // monthly = typical energy per month; volume = output per month; achieved = benchmark / actual energy per unit
+// rated_kw: installed motor load, a sample estimate. Gas ovens have none.
+const ratedKw = { 'FOM-01': 15, 'FOM-02': 18, 'CUT-03': 11, 'SPR-04': 13, 'QLT-05': 15, 'ADH-06': 5.5, 'TAP-07': 7.5, 'PCK-08': 7.5, 'CMP-09': 37 }
 const machines = [
   ['FOM-01', 'Slabstock foam pouring line', 'Foaming', 'electricity', 'kg foam', 6000, 25000, 0.9, '#157a52'],
   ['FOM-02', 'Foam curing exhaust and scrubber', 'Foaming', 'electricity', 'kg foam', 4000, 25000, 0.84, '#0f9e6e'],
@@ -25,7 +27,7 @@ const machines = [
   ['CMP-09', 'Screw air compressor', 'Utilities', 'electricity', 'm3', 7000, 58000, 0.8, '#4a5a66'],
   ['OVN-10', 'Gas-fired thermobond wadding oven', 'Wadding', 'png', 'kg wadding', 5200, 18000, 0.82, '#8a4b2a'],
 ].map(([asset_id, name, type, activity_type, output_unit, monthly, volume, achieved, color]) =>
-  ({ asset_id, name, type, activity_type, output_unit, benchmark_per_unit: Number(((monthly * achieved) / volume).toPrecision(3)), color, monthly, achieved }))
+  ({ asset_id, name, type, activity_type, output_unit, benchmark_per_unit: Number(((monthly * achieved) / volume).toPrecision(3)), color, monthly, achieved, rated_kw: ratedKw[asset_id] }))
 
 const products = [
   { product_id: 'P-SPRING', job_id: 'MAT-PS', name: 'Pocket spring mattress, queen 8 in', hsn_code: '9404 29', unit_price_inr: 18500, scrap_rate: 0.05 },
@@ -184,7 +186,7 @@ for (const month of months) {
 const units = workorders.flatMap((w) => [1, 2, 3].map((n) => ({ serial: `KV-${w.product_id.slice(2)}-${w.month.replace('-', '')}-${String(n).padStart(4, '0')}`, product_id: w.product_id, wo_id: w.wo_id })))
 
 const quoted = (rows, ...keys) => rows.map((r) => ({ ...r, ...Object.fromEntries(keys.map((k) => [k, `"${r[k]}"`])) }))
-csv('machines.csv', ['asset_id', 'name', 'type', 'activity_type', 'output_unit', 'benchmark_per_unit', 'color'], machines)
+csv('machines.csv', ['asset_id', 'name', 'type', 'activity_type', 'output_unit', 'benchmark_per_unit', 'color', 'rated_kw'], machines)
 csv('jobs.csv', ['job_id', 'description'], quoted(jobs, 'description'))
 csv('factors.csv', ['activity_type', 'label', 'unit', 'scope', 'kgco2e_per_unit', 'version', 'status', 'source', 'kwh_per_unit'], quoted(factors, 'label', 'source'))
 csv('plant.csv', ['month', 'revenue_inr_lakh'], months.map((month) => ({ month, revenue_inr_lakh: round(435 * jitter(0.1)) })))

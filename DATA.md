@@ -6,7 +6,7 @@ Everything in `public/data/` is **synthetic sample data**. It describes a fictit
 
 | File | One row per | Columns |
 |---|---|---|
-| `machines.csv` | machine | asset_id, name, type, activity_type, output_unit, benchmark_per_unit, color |
+| `machines.csv` | machine | asset_id, name, type, activity_type, output_unit, benchmark_per_unit, color, rated_kw (installed motor load, optional; a sample estimate) |
 | `jobs.csv` | job | job_id, description |
 | `factors.csv` | activity type | activity_type, label, unit, scope, kgco2e_per_unit, version, status, source, kwh_per_unit (energy carriers only) |
 | `plant.csv` | month | month (YYYY-MM), revenue_inr_lakh |
@@ -60,6 +60,7 @@ To regenerate the sample: `npm run data` (overwrites `public/data/`).
 
 ## Calculations
 
+- Energy audit: gap = benchmark energy ÷ actual energy − 1; motor loading = average kW while running ÷ rated_kw. Findings are rule-based (more than 8% above benchmark; loading under 50% or over 90%) and need checking on site.
 - Emissions (tCO2e) = quantity x kgco2e_per_unit / 1000
 - **Factory footprint = Scope 1 + Scope 2.** Scope 3 (materials, freight, commute) is an estimate, shown apart and never added to it. A product footprint does include materials.
 - Energy in kWh = quantity x kwh_per_unit. Gas is entered in SCM and converted at 10 kWh per SCM (36 MJ); diesel 9.94 kWh/L; LPG 13.14 kWh/kg. These are assumed IPCC-type calorific values: use the supplier's figure when available.

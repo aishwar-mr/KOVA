@@ -213,3 +213,10 @@ button.link{border:0;background:none;text-decoration:underline;cursor:pointer}
 .stage summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;cursor:pointer}
 .stage h3{font-size:13.5px;margin-top:14px}
 .stage .history{margin-top:10px}
+.print-head{display:none}
+.audit-table td,.audit-table th{white-space:nowrap}.audit-table th small{display:block}
+@media print{
+  .rail,.topbar,.menu-toggle,.ghost,.btn,.toast,.filters,.note .ghost{display:none!important}
+  .shell{display:block}.content{max-width:none;padding:0}.print-head{display:block}
+  .card{break-inside:avoid;border:1px solid #bbb}.scroll{overflow:visible}
+}

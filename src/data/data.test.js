@@ -127,6 +127,7 @@ test('bad storage is ignored', () => {
 import { csvObjects as _csv } from './parse.js'
 import { auditCsv, circularity, computeBatch, fingerprint, lcaModel } from '../lca/engine.js'
 import { processView } from '../lca/process.js'
+import { audit } from '../demo/audit.js'
 
 const lca = lcaModel({ model, products: _csv(read('products.csv')), bom: _csv(read('bom.csv')), workorders: _csv(read('workorders.csv')) })
 
@@ -185,6 +186,17 @@ test('mass balance and circularity', () => {
     // the same input mass drives the materials footprint
     assert.ok(Math.abs(c.product / wo.good_units - wo.product.unit_mass_kg) < 1e-6)
   }
+})
+
+test('energy audit adds up to the dashboard', () => {
+  const a = audit(model.readings, model, emptyFilters, lca)
+  const s = summary(model.readings, model, emptyFilters)
+  assert.ok(Math.abs(a.t - s.total) < 1e-9, 'audit carbon must equal the dashboard')
+  assert.ok(Math.abs(a.kwh - s.mix.reduce((x, m) => x + m.kwh, 0)) < 1e-6, 'audit energy must equal the energy mix')
+  assert.ok(a.processes.every((p) => p.excess >= 0 && (p.loading === null || (p.loading > 0 && p.loading < 150))))
+  assert.ok(a.findings.length > 0 && a.findings.every((f) => f.text))
+  assert.ok(a.batches.length === 3 && a.batches.every((b) => b.kwhPerUnit > 0))
+  assert.equal(audit(model.readings, model, { ...emptyFilters, machine: 'CMP-09' }, lca).siteRow, null)
 })
 
 test('audit CSV and fingerprint are stable and content-addressed', async () => {

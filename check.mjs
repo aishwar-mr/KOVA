@@ -143,6 +143,16 @@ for (const width of [1280, 360]) {
     await fits('process')
     await shot('process')
 
+    await go('Energy audit')
+    await page.getByTestId('audit-kwh').waitFor({ timeout: 5000 })
+    expect(Number(await page.getByTestId('findings-count').textContent()) > 0, 'no audit findings')
+    await page.locator('.audit-table tbody tr').first().waitFor()
+    await fits('audit')
+    await shot('audit')
+    await page.emulateMedia({ media: 'print' })
+    expect(!(await page.locator('.rail').isVisible()) && (await page.locator('.print-head').isVisible()), 'print layout')
+    await page.emulateMedia({ media: 'screen' })
+
     // Tracking: movement wakes a tag, a second report raises an alert, withdrawing consent deletes history.
     await go('Tracking')
     await page.locator('.map .leaflet-interactive').first().waitFor({ timeout: 5000 })
