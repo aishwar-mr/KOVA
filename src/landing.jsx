@@ -14,7 +14,6 @@ createRoot(document.getElementById('root')).render(
       <main>
         <div className="dark hero">
           <div className="wrap">
-            <p className="kicker">Smart Fibre Recovery System</p>
             <h1>Scan. Trace. Reclaim.</h1>
             <p className="lead">KOVA gives mattresses and heavy soft furnishings a digital product passport that follows them from the factory to recovery and recycling. Aimed at the reporting needs of Indian manufacturers, with EU export in mind. A prototype, not a compliance tool.</p>
             <a className="btn" href="app/">Open demo</a>
@@ -27,17 +26,17 @@ createRoot(document.getElementById('root')).render(
         </div>
         <section className="wrap block" id="features">
           <h2>One record, factory to recycler</h2>
-          <div className="cards">
-            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/></svg><h3>Scan</h3><p>A digital product passport on every item: composition, flammability, care, warranty and take-back.</p><p className="status">In development</p></article>
-            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 22c5-5 7-8.5 7-12a7 7 0 0 0-14 0c0 3.500 2 7 7 12z"/></svg><h3>Trace</h3><p>A motion-triggered tag reports where a product was last seen after sale, with consent recorded at purchase.</p><p className="status">In development</p></article>
-            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg><h3>Reclaim</h3><p>Recyclers see dyes, processes, chemical makeup and parts, so each item can be taken apart and recycled responsibly.</p><p className="status">In development</p></article>
-            <article className="card"><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><h3>Measure</h3><p>Energy, carbon and product footprint from the factory floor.</p><p className="status">In the demo today, on mattress sample data</p></article>
-          </div>
+          <ol className="steps">
+            <li><h3>Scan</h3><p>A digital product passport on every item: composition, flammability, care, warranty and take-back.</p><p className="status">In development</p></li>
+            <li><h3>Trace</h3><p>A motion-triggered tag reports where a product was last seen after sale, with consent recorded at purchase.</p><p className="status">In development</p></li>
+            <li><h3>Reclaim</h3><p>Recyclers see dyes, processes, chemical makeup and parts, so each item can be taken apart and recycled responsibly.</p><p className="status">In development</p></li>
+            <li><h3>Measure</h3><p>Energy, carbon and product footprint from the factory floor.</p><p className="status">In the demo today, on mattress sample data</p></li>
+          </ol>
         </section>
         <section className="wrap block preview" id="preview">
           <h2>A look at the dashboard</h2>
           <p className="note">March 2026, synthetic sample data from a fictitious mattress plant.</p>
-          <div className="panel dark">
+          <div className="panel dark" data-ui>
             <div>
               <p className="note">Factory footprint, Scope 1 + 2</p>
               <p className="big">38.2 <small>tCO₂e</small></p>
