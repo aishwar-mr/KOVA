@@ -8,6 +8,7 @@ const keys = { groq: Deno.env.get('GROQ_API_KEY'), gemini: Deno.env.get('GEMINI_
 const models = { ...DEFAULT_MODELS, groq: Deno.env.get('GROQ_MODEL') ?? DEFAULT_MODELS.groq, gemini: Deno.env.get('GEMINI_MODEL') ?? DEFAULT_MODELS.gemini, openrouter: Deno.env.get('OPENROUTER_MODEL') ?? DEFAULT_MODELS.openrouter }
 const CAP = { summary: 4, ask: 2 } // reflection rounds
 const PER_HOUR = 30
+const PROMPTS = 'v2' // bump when prompts or models change, so cached summaries are rewritten
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'POST, OPTIONS' }
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json' } })
 
@@ -117,7 +118,7 @@ Deno.serve(async (req) => {
   const question = String(body.question ?? '').trim().slice(0, 500)
   if (body.mode === 'ask' && !question) return reply({ error: 'Question missing' }, 400)
 
-  const hash = await sha(body.mode + factsText + question)
+  const hash = await sha(PROMPTS + body.mode + factsText + question)
   if (body.mode === 'summary') {
     const { data: hit } = await db.from('ai_runs').select('answer,chunk_ids,rounds,scores,trail').eq('mode', 'summary').eq('facts_hash', hash).eq('flagged', false)
       .gt('created_at', new Date(Date.now() - 86400000).toISOString()).order('id', { ascending: false }).limit(1).maybeSingle()
@@ -129,7 +130,10 @@ Deno.serve(async (req) => {
   const { count } = await db.from('ai_runs').select('id', { count: 'exact', head: true }).eq('user_id', u.user.id).gt('created_at', new Date(Date.now() - 3600000).toISOString())
   if ((count ?? 0) >= PER_HOUR) return reply({ error: 'Hourly limit reached. Try again later.' }, 429)
 
-  const chunks = await retrieve(body.mode === 'ask' ? question : (body.facts.findings ?? []).slice(0, 4).join(' ') || 'energy efficiency motors compressed air')
+  // The question alone matches poorly ("which process first?"), so add the process names and the leading finding.
+  const names = (body.facts.processes ?? []).slice(0, 4).map((p: { name?: string }) => p.name).filter(Boolean).join(', ')
+  const lead = (body.facts.findings ?? []).slice(0, body.mode === 'ask' ? 1 : 4).join(' ')
+  const chunks = await retrieve(body.mode === 'ask' ? `${question}. ${names}. ${lead}`.slice(0, 600) : lead || 'energy efficiency motors compressed air')
   const { data: company } = await db.from('company_benchmarks').select('process,metric,value,unit,source')
   const { data: recent } = body.mode === 'ask' ? await db.from('submissions').select('payload').eq('kind', 'reading').order('id', { ascending: false }).limit(20) : { data: null }
   const sourceText = [`PLANT FIGURES: ${factsText}`, recent?.length ? `RECENTLY APPROVED READINGS (from the database, newest first): ${JSON.stringify(recent.map((r: any) => r.payload))}` : '', company?.length ? `PLANT'S OWN BENCHMARKS: ${JSON.stringify(company)}` : '', 'NUMBERED SOURCES:', context(chunks as never[]) || '(none found)'].join('\n')

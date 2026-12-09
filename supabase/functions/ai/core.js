@@ -3,8 +3,8 @@
 
 export const ORDER = ['groq', 'gemini', 'openrouter']
 export const DEFAULT_MODELS = {
-  groq: 'llama-3.3-70b-versatile',
-  gemini: 'gemini-2.0-flash',
+  groq: 'openai/gpt-oss-120b', // model names retire: override with the GROQ_MODEL / GEMINI_MODEL / OPENROUTER_MODEL secrets, no redeploy of code needed
+  gemini: 'gemini-flash-latest',
   openrouter: 'meta-llama/llama-3.3-70b-instruct',
 }
 const TIMEOUT_MS = 15000
@@ -76,11 +76,11 @@ export function unsupportedNumbers(answer, sourceText) {
 
 export const context = (chunks) => chunks.map((c, i) => `[S${i + 1}] ${c.publisher}, ${c.source_title} (${c.year}), ${c.locator}: "${c.quote}" -- ${c.summary}`).join('\n')
 
-const RULES = 'Use only the plant figures and the numbered sources given. Cite sources as [S1]. Never invent a number or a benchmark; if the sources do not cover something, say so. Benchmarks in the plant figures are invented samples; the numbered sources are the only real references. Findings are possible causes, not verified.'
+const RULES = 'Use only the plant figures and the numbered sources given. Cite a numbered source as [S1] only for a claim it actually supports, and cite only sources you used. The plant figures are not numbered sources: refer to them as "the plant figures", never as [S#]. Never invent a number or a benchmark. If the inputs do not cover the question or a point, say so plainly and cite nothing for it. Benchmarks in the plant figures are invented samples; the numbered sources are the only real references. Findings are possible causes, not verified; give a concrete possible cause (for example set points, idle running, leaks, oversizing) and never restate a finding as its own cause.'
 
 export const SUMMARY_SYSTEM = `You write the weekly energy and carbon feedback for the manager of an Indian mattress plant. ${RULES} Write 250 to 350 words: one short overview paragraph of the period, then 3 to 5 numbered recommendations ordered by size of saving. Each recommendation: what the figures show, the likely cause, the action, who should do it (operator, maintenance, manufacturer or admin), and the kWh and tCO2e at stake when the figures give them. Plain language, no padding.`
 export const ASK_SYSTEM = `You answer questions from a plant manager about the plant's energy, carbon and compliance. ${RULES} Keep it under 200 words, practical, and end with the sources you used.`
-const CRITIC_SYSTEM = 'You are a strict reviewer. Score the draft against the plant figures and numbered sources. Reply with JSON only: {"groundedness":1-5,"numbers":1-5,"usefulness":1-5,"issues":["short issue", ...]}. groundedness: every claim backed by the figures or a cited source. numbers: every figure appears in the inputs. usefulness: specific, actionable, right length.'
+const CRITIC_SYSTEM = 'You are a strict reviewer. Score the draft against the plant figures and numbered sources. Reply with JSON only: {"groundedness":1-5,"numbers":1-5,"usefulness":1-5,"issues":["short issue", ...]}. groundedness: every claim backed by the figures or a cited source. numbers: every figure appears in the inputs (score 5 if the draft has no figures). usefulness: specific, actionable, right length. A draft that honestly says the inputs do not cover the question, without inventing anything, deserves 5 on all three. Penalise [S#] labels attached to plant figures, and citations of sources the draft does not use.'
 
 const parseScores = (t) => {
   try {
