@@ -1,0 +1,105 @@
+// KOVA AI function: summary and ask, with retrieval, three-provider fallback and reflection review.
+// Secrets (GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY) are Supabase secrets. Deploy with --no-verify-jwt: the session is checked below.
+import { createClient } from 'jsr:@supabase/supabase-js@2'
+import { AllFailed, ASK_SYSTEM, context, DEFAULT_MODELS, makeChain, reflect, SUMMARY_SYSTEM } from './core.js'
+
+const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+const keys = { groq: Deno.env.get('GROQ_API_KEY'), gemini: Deno.env.get('GEMINI_API_KEY'), openrouter: Deno.env.get('OPENROUTER_API_KEY') }
+const models = { ...DEFAULT_MODELS, groq: Deno.env.get('GROQ_MODEL') ?? DEFAULT_MODELS.groq, gemini: Deno.env.get('GEMINI_MODEL') ?? DEFAULT_MODELS.gemini, openrouter: Deno.env.get('OPENROUTER_MODEL') ?? DEFAULT_MODELS.openrouter }
+const CAP = { summary: 4, ask: 2 } // reflection rounds
+const PER_HOUR = 30
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'POST, OPTIONS' }
+const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json' } })
+
+async function embed(text: string, type: 'RETRIEVAL_QUERY' | 'RETRIEVAL_DOCUMENT'): Promise<number[]> {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent`, {
+    method: 'POST', signal: AbortSignal.timeout(15000), headers: { 'content-type': 'application/json', 'x-goog-api-key': keys.gemini! },
+    body: JSON.stringify({ content: { parts: [{ text }] }, taskType: type, outputDimensionality: 768 }),
+  })
+  if (!r.ok) throw new Error(`embedding ${r.status}`)
+  return (await r.json()).embedding.values
+}
+
+// Vector search; if embedding fails, plain full-text search (never another embedding model: vectors must stay comparable).
+async function retrieve(query: string) {
+  let ids: string[] = []
+  try {
+    const { data } = await db.rpc('match_chunks', { query_embedding: JSON.stringify(await embed(query, 'RETRIEVAL_QUERY')), match_count: 6 })
+    ids = (data ?? []).map((r: { id: string }) => r.id)
+  } catch { /* fall through to text search */ }
+  if (!ids.length) {
+    const { data } = await db.rpc('search_chunks_text', { q: query.slice(0, 300), match_count: 6 })
+    ids = (data ?? []).map((r: { id: string }) => r.id)
+  }
+  if (!ids.length) return []
+  const { data } = await db.from('knowledge_chunks').select('id,publisher,source_title,year,locator,quote,summary,url').in('id', ids)
+  return ids.map((id) => data!.find((c) => c.id === id)).filter(Boolean)
+}
+
+const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, '0')).join('')
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
+  if (req.method !== 'POST') return reply({ error: 'POST only' }, 405)
+
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer /i, '')
+  const { data: u } = await db.auth.getUser(token)
+  if (!u?.user) return reply({ error: 'Sign in required' }, 401)
+  const { data: profile } = await db.from('profiles').select('role').eq('id', u.user.id).maybeSingle()
+  if (!profile) return reply({ error: 'No role for this account' }, 403)
+
+  let body: any
+  try { body = await req.json() } catch { return reply({ error: 'Bad request' }, 400) }
+
+  if (body.mode === 'ingest') { // admin loads knowledge passages; embeddings are made here
+    if (profile.role !== 'admin') return reply({ error: 'Admin only' }, 403)
+    const list = Array.isArray(body.passages) ? body.passages.slice(0, 200) : []
+    let done = 0
+    for (const p of list) {
+      const vector = await embed(`${p.topic}. ${p.summary} ${p.quote}`, 'RETRIEVAL_DOCUMENT')
+      const { error } = await db.from('knowledge_chunks').upsert({
+        id: p.id, topic: p.topic, kind: p.kind, source_title: p.source_title, publisher: p.publisher, year: p.year, url: p.url,
+        locator: p.locator, quote: p.quote, summary: p.summary, verified: p.verified, embedding: JSON.stringify(vector),
+      })
+      if (error) return reply({ error: error.message, done }, 500)
+      done++
+    }
+    return reply({ ingested: done })
+  }
+
+  if (body.mode !== 'summary' && body.mode !== 'ask') return reply({ error: 'Unknown mode' }, 400)
+  if (profile.role === 'operator') return reply({ error: 'Not available for operators' }, 403)
+  const factsText = JSON.stringify(body.facts ?? null)
+  if (!body.facts || factsText.length > 20000) return reply({ error: 'Figures missing or too large' }, 400)
+  const question = String(body.question ?? '').trim().slice(0, 500)
+  if (body.mode === 'ask' && !question) return reply({ error: 'Question missing' }, 400)
+
+  const hash = await sha(body.mode + factsText + question)
+  if (body.mode === 'summary') {
+    const { data: hit } = await db.from('ai_runs').select('answer,chunk_ids,rounds,scores,trail').eq('mode', 'summary').eq('facts_hash', hash).eq('flagged', false)
+      .gt('created_at', new Date(Date.now() - 86400000).toISOString()).order('id', { ascending: false }).limit(1).maybeSingle()
+    if (hit) {
+      const { data: chunks } = await db.from('knowledge_chunks').select('id,publisher,source_title,year,locator,url').in('id', hit.chunk_ids ?? [])
+      return reply({ answer: hit.answer, sources: chunks ?? [], cached: true, rounds: hit.rounds, flagged: false })
+    }
+  }
+  const { count } = await db.from('ai_runs').select('id', { count: 'exact', head: true }).eq('user_id', u.user.id).gt('created_at', new Date(Date.now() - 3600000).toISOString())
+  if ((count ?? 0) >= PER_HOUR) return reply({ error: 'Hourly limit reached. Try again later.' }, 429)
+
+  const chunks = await retrieve(body.mode === 'ask' ? question : (body.facts.findings ?? []).slice(0, 4).join(' ') || 'energy efficiency motors compressed air')
+  const { data: company } = await db.from('company_benchmarks').select('process,metric,value,unit,source')
+  const sourceText = [`PLANT FIGURES: ${factsText}`, company?.length ? `PLANT'S OWN BENCHMARKS: ${JSON.stringify(company)}` : '', 'NUMBERED SOURCES:', context(chunks as never[]) || '(none found)'].join('\n')
+  const user = body.mode === 'ask' ? `${sourceText}\n\nQUESTION: ${question}` : `${sourceText}\n\nWrite the summary and recommendations now.`
+
+  const chain = makeChain({ keys, models })
+  try {
+    const out = await reflect(chain, { system: body.mode === 'ask' ? ASK_SYSTEM : SUMMARY_SYSTEM, user, sourceText, cap: CAP[body.mode as 'summary' | 'ask'] })
+    await db.from('ai_runs').insert({ user_id: u.user.id, mode: body.mode, facts_hash: hash, question: question || null, answer: out.answer, chunk_ids: chunks.map((c: any) => c.id),
+      trail: chain.trail, rounds: out.rounds.length, scores: out.rounds, flagged: out.flagged })
+    return reply({ answer: out.answer, sources: chunks, cached: false, rounds: out.rounds.length, flagged: out.flagged, models: [...new Set(chain.trail.filter((t) => t.ok).map((t) => t.provider))] })
+  } catch (e) {
+    await db.from('ai_runs').insert({ user_id: u.user.id, mode: body.mode, facts_hash: hash, question: question || null, trail: chain.trail, flagged: true })
+    if (e instanceof AllFailed) return reply({ error: 'all_models_failed' }, 503)
+    return reply({ error: 'Something went wrong' }, 500)
+  }
+})

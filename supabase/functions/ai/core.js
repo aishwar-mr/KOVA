@@ -1,0 +1,114 @@
+// Pure logic for the AI function (no Deno or Supabase imports) so Node tests can run it.
+// Providers are tried in order; a failing provider is skipped for a while (circuit breaker).
+
+export const ORDER = ['groq', 'gemini', 'openrouter']
+export const DEFAULT_MODELS = {
+  groq: 'llama-3.3-70b-versatile',
+  gemini: 'gemini-2.0-flash',
+  openrouter: 'meta-llama/llama-3.3-70b-instruct',
+}
+const TIMEOUT_MS = 15000
+const SKIP_MS = 60000
+
+export class AllFailed extends Error {}
+
+const URLS = { groq: 'https://api.groq.com/openai/v1/chat/completions', openrouter: 'https://openrouter.ai/api/v1/chat/completions' }
+
+// One model call. messages: [{role:'system'|'user', content}]. Returns text; throws on any failure.
+export async function callProvider(name, key, model, messages, fetcher = fetch) {
+  const signal = AbortSignal.timeout(TIMEOUT_MS)
+  let res
+  if (name === 'gemini') {
+    const system = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n')
+    res = await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: 'user', parts: [{ text: m.content }] })) }),
+    })
+  } else {
+    res = await fetcher(URLS[name], {
+      method: 'POST', signal, headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, messages }),
+    })
+  }
+  if (!res.ok) throw new Error(`${name} returned ${res.status}`)
+  const j = await res.json()
+  const text = name === 'gemini' ? j.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') : j.choices?.[0]?.message?.content
+  if (!text) throw new Error(`${name} returned no text`)
+  return text
+}
+
+// Chain of providers with retry-once and a circuit breaker. keys/models: {groq, gemini, openrouter}.
+export function makeChain({ keys, models = DEFAULT_MODELS, fetcher = fetch, now = Date.now, order = ORDER }) {
+  const state = Object.fromEntries(order.map((n) => [n, { fails: 0, until: 0 }]))
+  const trail = []
+  const available = () => order.filter((n) => keys[n] && state[n].until <= now())
+  // exclude: a provider to avoid (the critic should differ from the writer) when another is available
+  async function call(messages, { exclude } = {}) {
+    const pool = available()
+    const list = exclude && pool.some((n) => n !== exclude) ? pool.filter((n) => n !== exclude) : pool
+    for (const name of list) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const t0 = now()
+        try {
+          const text = await callProvider(name, keys[name], models[name] ?? DEFAULT_MODELS[name], messages, fetcher)
+          state[name].fails = 0
+          trail.push({ provider: name, ok: true, ms: now() - t0 })
+          return { text, provider: name }
+        } catch (e) {
+          trail.push({ provider: name, ok: false, ms: now() - t0, error: String(e.message ?? e).slice(0, 120) })
+        }
+      }
+      if (++state[name].fails >= 1) state[name].until = now() + SKIP_MS // both tries failed
+    }
+    throw new AllFailed('every model failed')
+  }
+  return { call, trail }
+}
+
+const numbersIn = (s) => [...String(s).matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, ''))).filter(Number.isFinite)
+
+// Every figure the answer quotes (3+ digits or a decimal) must be within 1% of a figure in the sources.
+export function unsupportedNumbers(answer, sourceText) {
+  const known = numbersIn(sourceText)
+  return numbersIn(answer.replace(/\d{4}-\d{2}-\d{2}/g, '')).filter((n) => (n >= 100 || !Number.isInteger(n)) && n !== 0
+    && !known.some((k) => Math.abs(k - n) <= Math.abs(k) * 0.01))
+}
+
+export const context = (chunks) => chunks.map((c, i) => `[S${i + 1}] ${c.publisher}, ${c.source_title} (${c.year}), ${c.locator}: "${c.quote}" -- ${c.summary}`).join('\n')
+
+const RULES = 'Use only the plant figures and the numbered sources given. Cite sources as [S1]. Never invent a number or a benchmark; if the sources do not cover something, say so. Benchmarks in the plant figures are invented samples; the numbered sources are the only real references. Findings are possible causes, not verified.'
+
+export const SUMMARY_SYSTEM = `You write the weekly energy and carbon feedback for the manager of an Indian mattress plant. ${RULES} Write 250 to 350 words: one short overview paragraph of the period, then 3 to 5 numbered recommendations ordered by size of saving. Each recommendation: what the figures show, the likely cause, the action, who should do it (operator, maintenance, manufacturer or admin), and the kWh and tCO2e at stake when the figures give them. Plain language, no padding.`
+export const ASK_SYSTEM = `You answer questions from a plant manager about the plant's energy, carbon and compliance. ${RULES} Keep it under 200 words, practical, and end with the sources you used.`
+const CRITIC_SYSTEM = 'You are a strict reviewer. Score the draft against the plant figures and numbered sources. Reply with JSON only: {"groundedness":1-5,"numbers":1-5,"usefulness":1-5,"issues":["short issue", ...]}. groundedness: every claim backed by the figures or a cited source. numbers: every figure appears in the inputs. usefulness: specific, actionable, right length.'
+
+const parseScores = (t) => {
+  try {
+    const j = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1))
+    const s = ['groundedness', 'numbers', 'usefulness'].map((k) => Number(j[k]))
+    return s.every((x) => x >= 1 && x <= 5) ? { groundedness: s[0], numbers: s[1], usefulness: s[2], issues: Array.isArray(j.issues) ? j.issues.slice(0, 5) : [] } : null
+  } catch { return null }
+}
+
+// Write, then review with a different model, then revise. Stops at min score >= 4 with clean numbers, or at the cap.
+export async function reflect(chain, { system, user, sourceText, cap, threshold = 4 }) {
+  let { text: draft, provider: writer } = await chain.call([{ role: 'system', content: system }, { role: 'user', content: user }])
+  const rounds = []
+  let lastMin = 0
+  for (let r = 0; r < cap; r++) {
+    const bad = unsupportedNumbers(draft, sourceText)
+    let scores = null
+    try {
+      const review = await chain.call([{ role: 'system', content: CRITIC_SYSTEM }, { role: 'user', content: `${user}\n\nDRAFT:\n${draft}` }], { exclude: writer })
+      scores = parseScores(review.text)
+    } catch (e) { if (e instanceof AllFailed) break; throw e }
+    const min = lastMin = scores ? Math.min(scores.groundedness, scores.numbers, scores.usefulness) : 0
+    rounds.push({ round: r + 1, ...(scores ?? { groundedness: 0, numbers: 0, usefulness: 0, issues: ['reviewer reply could not be read'] }), unsupported: bad })
+    if (min >= threshold && !bad.length) return { answer: draft, rounds, flagged: false }
+    const issues = [...(scores?.issues ?? []), ...(bad.length ? [`These figures are not in the inputs: ${bad.join(', ')}. Remove or correct them.`] : [])]
+    try {
+      draft = (await chain.call([{ role: 'system', content: system }, { role: 'user', content: `${user}\n\nYOUR PREVIOUS DRAFT:\n${draft}\n\nREVIEWER ISSUES:\n- ${issues.join('\n- ') || 'improve quality'}\n\nWrite the improved version only.` }])).text
+    } catch (e) { if (e instanceof AllFailed) break; throw e }
+  }
+  return { answer: draft, rounds, flagged: lastMin < threshold || unsupportedNumbers(draft, sourceText).length > 0 }
+}

@@ -1,0 +1,60 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { AllFailed, makeChain, reflect, unsupportedNumbers } from './core.js'
+
+const ok = (text) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: text } }], candidates: [{ content: { parts: [{ text }] } }] }) })
+const down = { ok: false, status: 503, json: async () => ({}) }
+const keys = { groq: 'g', gemini: 'm', openrouter: 'o' }
+const host = (u) => (u.includes('groq') ? 'groq' : u.includes('google') ? 'gemini' : 'openrouter')
+const msgs = [{ role: 'user', content: 'hi' }]
+
+test('falls back from a failing provider to the next', async () => {
+  const chain = makeChain({ keys, fetcher: async (u) => (host(u) === 'groq' ? down : ok('from gemini')) })
+  const r = await chain.call(msgs)
+  assert.equal(r.provider, 'gemini'); assert.equal(chain.trail.filter((t) => t.provider === 'groq' && !t.ok).length, 2) // retried once
+})
+test('reaches the third provider when two fail', async () => {
+  const chain = makeChain({ keys, fetcher: async (u) => (host(u) === 'openrouter' ? ok('third') : down) })
+  assert.equal((await chain.call(msgs)).provider, 'openrouter')
+})
+test('throws AllFailed when every provider fails', async () => {
+  await assert.rejects(makeChain({ keys, fetcher: async () => down }).call(msgs), AllFailed)
+})
+test('a failed provider is skipped for 60 s, then retried', async () => {
+  let t = 0, groqCalls = 0
+  const chain = makeChain({ keys, now: () => t, fetcher: async (u) => { if (host(u) === 'groq') { groqCalls++; return down } return ok('x') } })
+  await chain.call(msgs); const first = groqCalls
+  await chain.call(msgs); assert.equal(groqCalls, first) // skipped
+  t = 61000; await chain.call(msgs); assert.ok(groqCalls > first) // back after the pause
+})
+test('a provider with no key is never called', async () => {
+  const called = []
+  const chain = makeChain({ keys: { gemini: 'm' }, fetcher: async (u) => { called.push(host(u)); return ok('x') } })
+  await chain.call(msgs); assert.deepEqual(called, ['gemini'])
+})
+test('the critic avoids the writer when another provider exists', async () => {
+  const chain = makeChain({ keys, fetcher: async (u) => ok(host(u)) })
+  assert.equal((await chain.call(msgs, { exclude: 'groq' })).provider, 'gemini')
+  const only = makeChain({ keys: { groq: 'g' }, fetcher: async (u) => ok(host(u)) })
+  assert.equal((await only.call(msgs, { exclude: 'groq' })).provider, 'groq') // no alternative: reuse
+})
+test('number check: supported, rounded within 1%, invented', () => {
+  const src = 'excess 9,054 kWh and 1.8 tCO2e at 18% below'
+  assert.deepEqual(unsupportedNumbers('about 9054 kWh and 1.8 tCO2e', src), [])
+  assert.deepEqual(unsupportedNumbers('about 9,100 kWh', src), []) // within 1%
+  assert.deepEqual(unsupportedNumbers('saves 12,500 kWh', src), [12500])
+  assert.deepEqual(unsupportedNumbers('Period 2026-03-01, item 1 and 3', src), []) // dates and small integers ignored
+})
+test('reflection: good draft passes in one round; bad figure is revised', async () => {
+  const src = 'excess 9,054 kWh'
+  const scripted = (replies) => { let i = 0; return makeChain({ keys: { groq: 'g', gemini: 'm' }, fetcher: async () => ok(replies[i++]) }) }
+  const good = await reflect(scripted(['Save 9,054 kWh [S1].', '{"groundedness":5,"numbers":5,"usefulness":4,"issues":[]}']), { system: 's', user: 'u', sourceText: src, cap: 4 })
+  assert.equal(good.rounds.length, 1); assert.equal(good.flagged, false)
+  const fixed = await reflect(scripted(['Save 20,000 kWh.', '{"groundedness":5,"numbers":5,"usefulness":5,"issues":[]}', 'Save 9,054 kWh.', '{"groundedness":5,"numbers":5,"usefulness":5,"issues":[]}']), { system: 's', user: 'u', sourceText: src, cap: 4 })
+  assert.equal(fixed.rounds.length, 2); assert.equal(fixed.answer, 'Save 9,054 kWh.'); assert.deepEqual(fixed.rounds[0].unsupported, [20000]); assert.equal(fixed.flagged, false)
+})
+test('reflection stops at the cap and flags an answer that never passes', async () => {
+  const chain = makeChain({ keys, fetcher: async () => ok('Save 77,777 kWh. {"groundedness":2,"numbers":2,"usefulness":2,"issues":["bad"]}') })
+  const r = await reflect(chain, { system: 's', user: 'u', sourceText: 'nothing', cap: 2 })
+  assert.equal(r.rounds.length, 2); assert.equal(r.flagged, true)
+})

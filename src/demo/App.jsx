@@ -18,11 +18,15 @@ import Passport, { Consumer } from '../passport/Passport.jsx'
 import Tracking from '../track/Tracking.jsx'
 import { alerts, record, registry } from '../track/track.js'
 import { csvObjects } from '../data/parse.js'
+import { authEmail, authRole, signIn, signOut } from '../auth/auth.js'
 
 const KEY = 'karbon-demo'
 const FILTERED = { analytics: Analytics, esg: Esg, machines: Machines, audit: Audit, ai: Ai }
+// The role comes from the signed-in account, never from saved browser state.
 const load = () => {
-  try { return parseState(localStorage.getItem(KEY)) } catch { return parseState(null) }
+  let s
+  try { s = parseState(localStorage.getItem(KEY)) } catch { s = parseState(null) }
+  return { ...s, role: authRole() }
 }
 const pageFromHash = () => location.hash.replace('#/', '') || 'dashboard'
 const consumerSerial = (page) => (page.startsWith('p/') ? decodeURIComponent(page.slice(2)) : '')
@@ -64,6 +68,7 @@ export default function App() {
   }, [])
 
   const setRole = (role) => setSaved((s) => ({ ...s, role }))
+  const leave = () => { signOut(); setRole(null) }
   if (consumerSerial(page)) return <Consumer serial={consumerSerial(page)} base={DATA_URL} />
   if (!saved.role) return <Login onEnter={(role) => { location.hash = '#/dashboard'; setRole(role) }} />
 
@@ -74,7 +79,8 @@ export default function App() {
   const items = groups.flatMap(([, list]) => list)
   const [current, title] = items.find(([id]) => id === page.split('/')[0]) ?? items[0]
   const { pending } = data
-  const user = USERS[saved.role]
+  const email = authEmail() ?? USERS[saved.role].email
+  const user = { ...USERS[saved.role], name: email, short: email.split('@')[0], initials: email.slice(0, 2).toUpperCase(), email }
   const View = FILTERED[current]
   const resolve = (id, how) => setSaved((s) => ({ ...s, resolved: { ...s.resolved, [id]: how } }))
   const addRows = (rows) => setSaved((s) => ({ ...s, added: [...data.imported, ...rows] }))
@@ -119,7 +125,7 @@ export default function App() {
             <div><b>{user.name}</b><small>{user.title}</small></div>
           </div>
           <button className="nav-item" onClick={() => setSaved((s) => ({ ...s, resolved: {}, added: [], submitted: [], track: [] }))}>Reset demo data</button>
-          <button className="nav-item" onClick={() => setRole(null)}>Sign out</button>
+          <button className="nav-item" onClick={leave}>Sign out</button>
         </div>
       </aside>
       <div className="main">
@@ -138,11 +144,6 @@ export default function App() {
             </div>
           )}
           {saved.role === 'admin' && <a className="ghost bell" href="#/tracking" aria-label={`${raised.length} movement alerts`}>🔔 {raised.length}</a>}
-          <div className="role-switch" role="group" aria-label="Demo: switch role">
-            {['admin', 'manufacturer', 'operator'].map((r) => (
-              <button key={r} aria-pressed={saved.role === r} onClick={() => setRole(r)}>{{ admin: 'Admin', manufacturer: 'Manufacturer', operator: 'Operator' }[r]}</button>
-            ))}
-          </div>
         </div>
         <main className={current === 'passport' ? 'content print-qr' : 'content'}>
           {failure && <p className="problem" role="alert">{failure}</p>}
@@ -169,12 +170,14 @@ export default function App() {
 }
 
 function Login({ onEnter }) {
-  const [role, setRole] = useState('admin')
-  const roles = [
-    ['admin', 'Admin', 'Approve and upload data, view all analytics and reports.'],
-    ['manufacturer', 'Manufacturer', 'Product specs, process route, footprint and the full passport.'],
-    ['operator', 'Production Operator', 'Enter production and machine data for your shift.'],
-  ]
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setError('')
+    try { onEnter(await signIn(email, password)) } catch (err) { setError(err.message); setBusy(false) }
+  }
   return (
     <div className="login">
       <div className="login-brand">
@@ -185,22 +188,17 @@ function Login({ onEnter }) {
         </div>
         <p className="muted">Prototype running on synthetic sample data.</p>
       </div>
-      <form className="login-form" onSubmit={(e) => { e.preventDefault(); onEnter(role) }}>
+      <form className="login-form" onSubmit={submit}>
         <div>
           <a className="back" href="../">← Home</a>
           <h1>Sign in to your plant</h1>
-          <p className="muted">Select how you'll be working today.</p>
-          <fieldset className="roles">
-            <legend className="sr">Role</legend>
-            {roles.map(([id, name, desc]) => (
-              <label key={id} className="role">
-                <input type="radio" name="role" checked={role === id} onChange={() => setRole(id)} />
-                <b>{name}</b><span>{desc}</span>
-              </label>
-            ))}
-          </fieldset>
-          <p className="muted">Demo account: {USERS[role].email}. No password needed.</p>
-          <button className="btn">Enter plant</button>
+          <p className="muted">Use the account your plant admin created for you. Your role (admin, manufacturer or operator) comes with the account.</p>
+          <div className="fields" style={{ gridTemplateColumns: '1fr' }}>
+            <label>Email <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+            <label>Password <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+          </div>
+          {error && <p className="problem" role="alert">{error}</p>}
+          <button className="btn" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </div>
       </form>
     </div>

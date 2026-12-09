@@ -46,13 +46,45 @@ for (const width of [1280, 360]) {
 for (const width of [1280, 360]) {
   const page = await browser.newPage({ viewport: { width, height: 800 }, reducedMotion: 'reduce' }) // no chart animation in screenshots
   const problems = []
-  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
+  // The wrong-password and AI-down checks fail on purpose; anything else is a problem.
+  const planned = (text) => /\/auth\/v1\/token|\/functions\/v1\/ai|Bad Request|Service Unavailable/.test(text)
+  page.on('console', (m) => m.type() === 'error' && !planned(m.text()) && problems.push(m.text()))
   page.on('pageerror', (e) => problems.push(e.message))
-  page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`))
+  page.on('response', (r) => r.status() >= 400 && !planned(r.url()) && problems.push(`${r.status()} ${r.url()}`))
   const expect = (ok, what) => ok || problems.push(what)
   const total = async () => Number((await page.getByTestId('total').textContent()).replaceAll(',', ''))
   const exact = async () => Number(await page.getByTestId('total').getAttribute('data-exact'))
   const rows = () => page.getByRole('button', { name: 'Approve' }).count()
+
+  // Supabase is mocked: sign-in, profiles and the AI function. Real accounts are never used by the check.
+  const ROLES = { 'joe@kova.com': 'admin', 'mf@kova.com': 'manufacturer', 'op@kova.com': 'operator' }
+  let aiDown = false
+  const aiCalls = []
+  await page.route('**/auth/v1/token*', async (route) => {
+    const { email, password } = route.request().postDataJSON()
+    if (!ROLES[email] || password !== 'secret') return route.fulfill({ status: 400, json: { error: 'invalid_grant' } })
+    route.fulfill({ json: { access_token: `tok:${email}`, refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { email } } })
+  })
+  await page.route('**/rest/v1/profiles*', (route) => route.fulfill({ json: [{ role: ROLES[route.request().headers().authorization?.replace('Bearer tok:', '')] }] }))
+  await page.route('**/functions/v1/ai', async (route) => {
+    const body = route.request().postDataJSON()
+    aiCalls.push({ auth: route.request().headers().authorization, mode: body.mode })
+    if (aiDown) return route.fulfill({ status: 503, json: { error: 'all_models_failed' } })
+    const sources = [{ id: 'bee-compressor-leak', publisher: 'BEE', source_title: 'Checklist', year: 'n.d.', locator: 'Compressed air', url: 'https://example.org/bee' }]
+    route.fulfill({ json: { answer: body.mode === 'ask' ? 'Check the stitching line first [S1].' : 'Overview of the month. 1. Fix the oven [S1].', sources, cached: false, rounds: 2, flagged: false, models: ['groq', 'gemini'] } })
+  })
+  const as = async (email, password = 'secret') => {
+    const out = page.getByRole('button', { name: 'Sign out', includeHidden: true })
+    if (await out.count()) { if (!(await out.isVisible())) await menu(); await out.click() }
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    if (password === 'secret') {
+      await page.getByRole('button', { name: 'Sign out', includeHidden: true }).waitFor({ state: 'attached', timeout: 5000 })
+      const toggle = page.getByRole('button', { name: 'Menu' })
+      if (width < 820 && (await toggle.getAttribute('aria-expanded')) === 'true') await toggle.click() // keep the menu closed, as after a fresh load
+    }
+  }
   const fits = async (view) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `overflow on ${view}`)
   const shot = (name) => page.screenshot({ path: `.screenshots/${width}-${name}.png`, fullPage: true })
   const menu = async () => { if (width < 820) await page.getByRole('button', { name: 'Menu' }).click() }
@@ -65,7 +97,10 @@ for (const width of [1280, 360]) {
     await page.goto(base, { waitUntil: 'networkidle' })
     const advertised = Number((await page.locator('.big').textContent()).split(' ')[0])
     await page.goto(`${base}app/`, { waitUntil: 'networkidle' })
-    await page.getByRole('button', { name: 'Enter plant' }).click()
+    // Real sign-in: a wrong password is refused, the right one lands on the dashboard.
+    await as('joe@kova.com', 'wrong')
+    await page.getByRole('alert').waitFor({ timeout: 3000 })
+    await as('joe@kova.com')
     await page.getByTestId('total').waitFor()
     const start = await total()
     const startExact = await exact()
@@ -153,17 +188,29 @@ for (const width of [1280, 360]) {
     expect(!(await page.locator('.rail').isVisible()) && (await page.locator('.print-head').isVisible()), 'print layout')
     await page.emulateMedia({ media: 'screen' })
 
-    // AI feedback: findings need no key; a mocked provider answers; the key is sent as a header only.
-    await page.route('https://api.groq.com/**', (route) => route.fulfill({ json: { choices: [{ message: { content: 'Look at the stitching line first.' } }] } }))
+    // AI feedback: summary and ask answer from the (mocked) backend with the signed-in token; a 503 shows the offline findings.
     await go('AI feedback')
     await page.getByTestId('ai-findings').waitFor()
-    await page.getByLabel('Provider').selectOption('groq')
-    await page.getByLabel('Your API key').fill('test-key')
+    await page.getByRole('button', { name: 'Write the summary' }).click()
+    await page.getByTestId('ai-answer').waitFor({ timeout: 5000 })
+    expect((await page.getByTestId('ai-answer').textContent()).includes('Fix the oven'), 'no AI summary')
+    expect((await page.getByRole('link', { name: /BEE, Checklist/ }).count()) === 1, 'citation not shown')
+    expect(aiCalls.at(-1).auth === 'Bearer tok:joe@kova.com', 'AI call not signed in')
+    await page.getByRole('tab', { name: 'Ask a question' }).click()
+    await page.getByLabel('Question').fill('Which process first?')
     await page.getByRole('button', { name: 'Ask', exact: true }).click()
     await page.getByTestId('ai-answer').waitFor({ timeout: 5000 })
     expect((await page.getByTestId('ai-answer').textContent()).includes('stitching'), 'no AI answer')
     await fits('ai')
     await shot('ai')
+    aiDown = true
+    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    await page.getByRole('alert').getByText('unavailable').waitFor({ timeout: 5000 })
+    await page.getByRole('tab', { name: 'Summary and recommendations' }).click()
+    await page.getByRole('button', { name: 'Write the summary' }).click()
+    await page.getByRole('alert').getByText('findings below come from the readings alone').waitFor({ timeout: 5000 })
+    expect((await page.getByTestId('ai-findings').locator('li').count()) > 0, 'offline findings missing')
+    aiDown = false
 
     // Tracking: movement wakes a tag, a second report raises an alert, withdrawing consent deletes history.
     await go('Tracking')
@@ -231,14 +278,14 @@ for (const width of [1280, 360]) {
     await pub.screenshot({ path: `.screenshots/${width}-consumer.png`, fullPage: true })
     await pub.close()
     // Manufacturer: manufacturing pages and the full passport, but no dashboard, approvals or consent record.
-    await page.getByRole('button', { name: 'Manufacturer', exact: true }).click()
+    await as('mf@kova.com')
     await menu()
     expect((await page.getByRole('link', { name: 'Process view' }).count()) > 0 && (await page.getByRole('link', { name: 'Approvals' }).count()) === 0, 'manufacturer navigation')
     if (width < 820) await menu()
     await go('Passport')
     await page.getByText('Bill of materials').waitFor({ timeout: 5000 })
     expect((await page.getByTestId('passport-consent').count()) === 0, 'manufacturer sees consent')
-    await page.getByRole('button', { name: 'Admin', exact: true }).click()
+    await as('joe@kova.com')
     await go('Dashboard')
 
     await page.getByRole('button', { name: 'Approve' }).first().click()
@@ -281,7 +328,7 @@ for (const width of [1280, 360]) {
     if (width < 820) await menu()
     expect((await total()) === start && (await rows()) === 4, 'reset failed')
 
-    await page.getByRole('button', { name: 'Operator', exact: true }).click()
+    await as('op@kova.com')
     expect((await rows()) === 0, 'operator can approve')
     await go('My machines')
     await page.locator('.machine').first().waitFor({ timeout: 3000 })
@@ -303,7 +350,7 @@ for (const width of [1280, 360]) {
     expect((await page.locator('.state.pending').count()) >= 1, 'submission not listed')
     await go('Shift overview')
     expect((await total()) === start, 'unapproved entry changed the total')
-    await page.getByRole('button', { name: 'Admin', exact: true }).click()
+    await as('joe@kova.com')
     await go('Approvals')
     await page.reload({ waitUntil: 'networkidle' })
     const waiting = async () => Number(await page.getByTestId('pending').textContent())
@@ -329,7 +376,7 @@ for (const width of [1280, 360]) {
     await page.getByText('Submitted for approval.').waitFor({ timeout: 3000 })
     await menu()
     await page.getByRole('button', { name: 'Sign out' }).click()
-    await page.getByRole('button', { name: 'Enter plant' }).waitFor({ timeout: 3000 })
+    await page.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 3000 })
   } catch (e) {
     problems.push(e.message.split('\n').slice(0, 4).join(' | '))
     await shot('failure')

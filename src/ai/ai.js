@@ -1,14 +1,10 @@
 import { audit } from '../demo/audit.js'
 import { summary } from '../demo/logic.js'
-
-export const PROVIDERS = {
-  gemini: { label: 'Google Gemini', model: 'gemini-2.0-flash' },
-  groq: { label: 'Groq', model: 'llama-3.3-70b-versatile' },
-}
+import { accessToken, SUPABASE_URL } from '../auth/auth.js'
 
 const r = (x, d = 1) => (x === null || x === undefined ? null : Number(x.toFixed(d)))
 
-// The only data the AI sees: figures already on screen for the chosen period and filters. Pure.
+// The only plant data the AI sees: figures already on screen for the chosen period and filters. Pure.
 export function facts(rows, model, filters, lm) {
   const a = audit(rows, model, filters, lm)
   const s = summary(rows, model, filters)
@@ -22,26 +18,10 @@ export function facts(rows, model, filters, lm) {
   }
 }
 
-export const prompt = (f, question) => ({
-  system: 'You advise the energy and quality team of an Indian mattress plant. Answer only from the JSON figures given. If they do not answer the question, say so. Be short and plain. Findings are possible causes, not verified.',
-  user: `Plant figures:\n${JSON.stringify(f)}\n\nQuestion: ${question}`,
-})
-
-// Calls the provider straight from the browser with the user's own key. The key is never stored or logged.
-export async function ask(provider, key, model, f, question, fetcher = fetch) {
-  const p = prompt(f, question)
-  const res = provider === 'groq'
-    ? await fetcher('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-      body: JSON.stringify({ model, messages: [{ role: 'system', content: p.system }, { role: 'user', content: p.user }] }),
-    })
-    : await fetcher(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: p.system }] }, contents: [{ role: 'user', parts: [{ text: p.user }] }] }),
-    })
-  if (!res.ok) throw new Error(`${PROVIDERS[provider].label} returned ${res.status}. Check the key and model name.`)
-  const j = await res.json()
-  const text = provider === 'groq' ? j.choices?.[0]?.message?.content : j.candidates?.[0]?.content?.parts?.map((x) => x.text).join('')
-  if (!text) throw new Error('The AI returned no answer.')
-  return text
+// Calls the backend function (keys and model choice live there). Throws an Error with a plain message.
+export async function request(body, fetcher = fetch) {
+  const res = await fetcher(`${SUPABASE_URL}/functions/v1/ai`, { method: 'POST', headers: { authorization: `Bearer ${await accessToken()}`, 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  const j = await res.json().catch(() => ({}))
+  if (res.ok) return j
+  throw new Error(res.status === 503 ? 'All AI models are unavailable right now.' : res.status === 429 ? 'Hourly limit reached. Try again later.' : j.error ?? 'The AI could not answer.')
 }

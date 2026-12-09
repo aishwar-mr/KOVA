@@ -4,3 +4,8 @@ docs/
 node_modules/
 dist/
 .screenshots/
+
+# secrets for the edge function; never commit
+supabase/.env
+.env*
+supabase/.temp/
