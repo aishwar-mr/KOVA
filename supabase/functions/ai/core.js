@@ -66,7 +66,8 @@ export function makeChain({ keys, models = DEFAULT_MODELS, fetcher = fetch, now 
 }
 
 // Some models write 【S1】 or (S1); the page and the checks expect [S1].
-export const normalizeCitations = (t) => t.replace(/[【\[(]\s*S(\d+)\s*[】\])]/g, '[S$1]')
+export const normalizeCitations = (t) => t
+  .replace(/[【\[(]\s*(S\d+(?:\s*[,;]\s*S?\d+)*)\s*[】\])]/g, (_, list) => list.split(/[,;]/).map((x) => `[S${x.trim().replace(/^S/, '')}]`).join('')) // [S2, S3] -> [S2][S3]
 
 const numbersIn = (s) => [...String(s).matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, ''))).filter(Number.isFinite)
 

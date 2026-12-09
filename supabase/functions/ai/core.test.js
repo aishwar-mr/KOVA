@@ -70,5 +70,6 @@ test('cleanReadings keeps known fields, drops bad rows, gives a stable ref', () 
 
 test('citation styles from different models are normalised to [S1]', () => {
   assert.equal(normalizeCitations('a【S1】 b (S2) c [ S3 ] d [S4]'), 'a[S1] b [S2] c [S3] d [S4]')
+  assert.equal(normalizeCitations('x [S2, S3] y (S4; S5) z [S1,2]'), 'x [S2][S3] y [S4][S5] z [S1][S2]')
   assert.equal(normalizeCitations('2 (S&P) and (Section 5)'), '2 (S&P) and (Section 5)') // ordinary brackets untouched
 })
