@@ -129,6 +129,13 @@ for (const width of [1280, 360]) {
     expect(/-audit\.csv$/.test(download.suggestedFilename()), `bad audit filename ${download.suggestedFilename()}`)
     await go('Dashboard')
 
+    await go('Process view')
+    await page.locator('details.stage').first().waitFor({ timeout: 5000 })
+    await page.locator('details.stage summary').filter({ hasText: 'Foaming' }).click()
+    await page.getByText('Toluene diisocyanate').waitFor({ timeout: 3000 })
+    await fits('process')
+    await shot('process')
+
     // Tracking: movement wakes a tag, a second report raises an alert, withdrawing consent deletes history.
     await go('Tracking')
     await page.locator('.map .leaflet-interactive').first().waitFor({ timeout: 5000 })

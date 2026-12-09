@@ -7,6 +7,7 @@ import Analytics from './Analytics.jsx'
 import Esg from './Esg.jsx'
 import Machines from './Machines.jsx'
 import Lca from './Lca.jsx'
+import Process from './Process.jsx'
 import { loadLca } from '../lca/loadLca.js'
 import { NAV, PERIODS, SHIFTS, USERS } from './config.js'
 import { buildData, emptyFilters, parseState } from './logic.js'
@@ -148,8 +149,10 @@ export default function App() {
             ? <Approvals data={data} model={model} resolve={resolve} />
             : current === 'tracking'
             ? <Tracking tags={tags} now={now} act={act} />
-            : current === 'lca'
-            ? (lca && !lca.error ? <Lca data={data} lca={lca} /> : <p className="loading" role="status">Loading product data…</p>)
+            : current === 'lca' || current === 'process'
+            ? (lca && !lca.error
+              ? (current === 'lca' ? <Lca data={data} lca={lca} /> : <Process data={data} lca={lca} model={model} />)
+              : <p className="loading" role="status">Loading product data…</p>)
             : View
             ? <View data={data} model={model} filters={filters} />
             : <div className="card empty"><h2>{title}</h2><p>This page is coming in a later build step.</p><a className="btn" href="#/dashboard">Back to dashboard</a></div>}

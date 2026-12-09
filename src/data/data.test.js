@@ -122,6 +122,7 @@ test('bad storage is ignored', () => {
 
 import { csvObjects as _csv } from './parse.js'
 import { auditCsv, computeBatch, fingerprint, lcaModel } from '../lca/engine.js'
+import { processView } from '../lca/process.js'
 
 const lca = lcaModel({ model, products: _csv(read('products.csv')), bom: _csv(read('bom.csv')), workorders: _csv(read('workorders.csv')) })
 
@@ -156,6 +157,19 @@ test('mattress data reconciles: materials, route, serials', () => {
   const materials = new Set(files.bom.map((b) => b.factor_id))
   const received = model.readings.filter((r) => materials.has(r.activity_type)).reduce((a, r) => a + r.quantity, 0)
   assert.ok(Math.abs(received / needed - 1) < 0.001, `${received} vs ${needed}`)
+})
+
+test('process stages add up to the batch footprint', () => {
+  const steps = _csv(read('process.csv'))
+  const withRoute = lcaModel({ model, products: _csv(read('products.csv')), bom: _csv(read('bom.csv')), workorders: _csv(read('workorders.csv')), steps })
+  for (const wo of withRoute.orders) {
+    const result = computeBatch(wo, withRoute, model.readings)
+    const view = processView(result, withRoute, model)
+    const sum = view.stages.reduce((a, s) => a + s.kgco2e, 0)
+    assert.ok(Math.abs(sum + view.materials + view.shared - result.total) < 1e-6)
+    assert.equal(view.stages.find((s) => s.stage === 'Other tagged readings'), undefined, 'a reading sits outside the route')
+    assert.ok(view.stages.every((s) => s.steps.every((x) => x.kgco2e > 0)), `empty step in ${wo.wo_id}`)
+  }
 })
 
 test('audit CSV and fingerprint are stable and content-addressed', async () => {

@@ -12,7 +12,7 @@ const sha256 = async (text) => {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export function lcaModel({ model, products, bom, workorders }) {
+export function lcaModel({ model, products, bom, workorders, steps = [], chemicals = [] }) {
   const factor = Object.fromEntries(model.factors.map((f) => [f.activity_type, f]))
   const prod = Object.fromEntries(products.map((p) => [p.product_id, {
     ...p, unit_mass_kg: Number(p.unit_mass_kg), unit_price_inr: Number(p.unit_price_inr), scrap_rate: Number(p.scrap_rate),
@@ -23,7 +23,7 @@ export function lcaModel({ model, products, bom, workorders }) {
     .filter((w) => w.product && w.good_units > 0)
   // utilities (compressed air) serve every batch, so they are shared, not tagged
   const utilities = new Set(model.machines.filter((m) => m.type === 'Utilities').map((m) => m.asset_id))
-  return { utilities, factor, prod, bomByProduct, orders, byMonth: group(orders, (w) => w.month) }
+  return { utilities, steps, chemicals, factor, prod, bomByProduct, orders, byMonth: group(orders, (w) => w.month) }
 }
 
 const group = (list, key) => list.reduce((map, x) => (map.get(key(x)) ?? map.set(key(x), []).get(key(x))).push(x) && map, new Map())
@@ -52,7 +52,7 @@ export function computeBatch(wo, lm, rows) {
     parts.push({ stage: 'Process energy', label: lm.factor[r.activity_type].label, scope: f.scope,
       quality: r.source === 'iot' ? 'measured' : 'metered', kgco2e: emit(f, r.quantity),
       basis: `${r.quantity} ${r.unit} on ${r.date} shift ${r.shift}`, factor_id: f.activity_type, factor_version: f.version,
-      ref: r.ref, machine_hours: r.run_hours ?? 0 })
+      ref: r.ref, machine_hours: r.run_hours ?? 0, asset_id: r.asset_id, quantity: r.quantity, unit: r.unit })
   }
 
   // Facility overhead for the month, shared across that month's batches.
