@@ -231,4 +231,11 @@ button.link{border:0;background:none;text-decoration:underline;cursor:pointer}
 
 .lbl.s3{font-size:var(--fs-sm)}
 @media(max-width:480px){h1{font-size:22px}.topbar h1{font-size:20px}.login-brand h2{font-size:30px}}
-.tracked td:nth-of-type(n)::before{content:attr(data-label)}
+
+.more{margin-top:10px}
+.more-filters{position:relative}
+.more-filters summary{display:flex;align-items:center;min-height:40px;padding:4px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font:500 var(--fs-sm) var(--sans);cursor:pointer;list-style:none}
+.more-filters[open] summary{background:var(--line-2)}
+.more-filters>div{position:absolute;right:0;top:46px;z-index:3;display:grid;gap:8px;min-width:240px;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+@media(max-width:480px){.more-filters{grid-column:1/-1}.more-filters>div{position:static;margin-top:8px;box-shadow:none}}
+.tracked td{white-space:normal}.tracked th{min-width:150px}

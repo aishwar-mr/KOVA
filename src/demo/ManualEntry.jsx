@@ -76,7 +76,7 @@ export default function ManualEntry({ role, data, model, submit }) {
           <div className="readout">
             <small>Estimated footprint</small>
             <p><span data-testid="estimate">{guess.tonnes.toFixed(2)}</span> tCO₂e</p>
-            <small>{Number(form.quantity) || 0} {factor.unit} × {factor.kgco2e_per_unit} kgCO₂e/{factor.unit} · Scope {factor.scope}{factor.status === 'placeholder' && ' · placeholder factor'}</small>
+            <small>{Number(form.quantity) || 0} {factor.unit} × {factor.kgco2e_per_unit} kgCO₂e/{factor.unit} · Scope {factor.scope}</small>
           </div>
           {machine && (
             <table><tbody>

@@ -58,14 +58,14 @@ export default function DataInput({ role, data, model, addRows, submit, base }) 
       : tab === 'file' ? (
         <section className="card stack">
           <h2>Upload CSV, Excel or PDF</h2>
-          <p className="muted">One row per reading. Columns: {COLUMNS.join(', ')}. PDFs must contain a text table with these headers; scanned bills are not supported yet. Files stay in your browser.</p>
+          <p className="muted">One row per reading. Columns: {COLUMNS.join(', ')}. PDFs need a text table with these headers. Files stay in your browser.</p>
           <label className="drop">Choose a file<input type="file" accept=".csv,.xlsx,.pdf" onChange={onFile} /></label>
           <p className="muted">Download: {['template.csv', 'example.csv', 'example.xlsx', 'example.pdf'].map((f) => <a key={f} className="link" href={new URL(`upload-examples/${f}`, base).href} download>{f} </a>)}</p>
         </section>
       ) : (
         <section className="card stack">
           <h2>Sensor and IoT readings</h2>
-          <p className="muted">Not connected to live devices: GitHub Pages cannot receive them. Paste device messages (JSON), or simulate readings for the shifts missing this month.</p>
+          <p className="muted">Paste device messages (JSON), or simulate readings for the shifts missing this month.</p>
           <label className="stack">Device messages
             <textarea rows="9" value={json} onChange={(e) => { setJson(e.target.value); setResult(null) }}
               placeholder={'{"device_id":"EM-07","asset_id":"CNC-01","timestamp":"2026-03-29T06:00:00+05:30",\n "activity_type":"electricity","value":231.4,"unit":"kWh","output_qty":33,"run_hours":7.2}'} />

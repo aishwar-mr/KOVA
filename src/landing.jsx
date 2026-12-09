@@ -8,14 +8,14 @@ createRoot(document.getElementById('root')).render(
       <header className="dark">
         <div className="wrap">
           <Brand href="./" />
-          <nav aria-label="Main"><a href="#features">Features</a><a href="#preview">Preview</a><a href="#contact">Contact</a><a className="btn" href="app/">Open demo</a></nav>
+          <nav aria-label="Main"><a href="#features">Features</a><a href="#preview">Preview</a><a className="btn" href="app/">Open demo</a></nav>
         </div>
       </header>
       <main>
         <div className="dark hero">
           <div className="wrap">
             <h1>Scan. Trace. Reclaim.</h1>
-            <p className="lead">KOVA gives mattresses and heavy soft furnishings a digital product passport that follows them from the factory to recovery and recycling. Aimed at the reporting needs of Indian manufacturers, with EU export in mind. A prototype, not a compliance tool.</p>
+            <p className="lead">KOVA gives mattresses and heavy soft furnishings a digital product passport that follows them from the factory to recovery and recycling. Built for Indian manufacturers, with EU export in mind.</p>
             <a className="btn" href="app/">Open demo</a>
             <ul className="highlights">
               <li><b>Passport</b>What it is made of</li>
@@ -27,15 +27,15 @@ createRoot(document.getElementById('root')).render(
         <section className="wrap block" id="features">
           <h2>One record, factory to recycler</h2>
           <ol className="steps">
-            <li><h3>Scan</h3><p>A digital product passport on every item: composition, flammability, care, warranty and take-back.</p><p className="status">In development</p></li>
-            <li><h3>Trace</h3><p>A motion-triggered tag reports where a product was last seen after sale, with consent recorded at purchase.</p><p className="status">In development</p></li>
-            <li><h3>Reclaim</h3><p>Recyclers see dyes, processes, chemical makeup and parts, so each item can be taken apart and recycled responsibly.</p><p className="status">In development</p></li>
-            <li><h3>Measure</h3><p>Energy, carbon and product footprint from the factory floor.</p><p className="status">In the demo today, on mattress sample data</p></li>
+            <li><h3>Scan</h3><p>A digital product passport on every item: composition, flammability, care, warranty and take-back.</p></li>
+            <li><h3>Trace</h3><p>A motion-triggered tag reports where a product was last seen after sale, with consent recorded at purchase.</p></li>
+            <li><h3>Reclaim</h3><p>Recyclers see dyes, processes, chemical makeup and parts, so each item can be taken apart and recycled responsibly.</p></li>
+            <li><h3>Measure</h3><p>Energy, carbon and product footprint from the factory floor.</p></li>
           </ol>
         </section>
         <section className="wrap block preview" id="preview">
           <h2>A look at the dashboard</h2>
-          <p className="note">March 2026, synthetic sample data from a fictitious mattress plant.</p>
+          <p className="note">March 2026 · Sample Mattress Plant</p>
           <div className="panel dark" data-ui>
             <div>
               <p className="note">Factory footprint, Scope 1 + 2</p>
@@ -44,7 +44,7 @@ createRoot(document.getElementById('root')).render(
                 <div><dt><i style={{ background: 'var(--rust)' }}></i>Scope 1</dt><dd>13.4</dd></div>
                 <div><dt><i style={{ background: 'var(--amber)' }}></i>Scope 2</dt><dd>24.8</dd></div>
               </dl>
-              <p className="note">Scope 3 estimate, not included: 251.9 tCO₂e (placeholder-based)</p>
+              <p className="note">Scope 3 estimate, not included: 251.9 tCO₂e</p>
             </div>
             <table>
               <caption>Top emitters</caption>
@@ -59,19 +59,11 @@ createRoot(document.getElementById('root')).render(
           </div>
         </section>
         <section className="wrap block" id="contact">
-          <h2>Request a demo</h2>
-          <form>
-            <p className="note" id="form-note">This form is not connected yet.</p>
-            <fieldset disabled aria-describedby="form-note">
-              <label>Name <input name="name" autoComplete="name" required /></label>
-              <label>Work email <input name="email" type="email" autoComplete="email" required /></label>
-              <label>Company <input name="company" autoComplete="organization" required /></label>
-              <label>Message <textarea name="message" rows={4}></textarea></label>
-              <button className="btn">Send request</button>
-            </fieldset>
-          </form>
+          <h2>See it working</h2>
+          <p className="note">Sign in to the dashboard to explore the carbon view, the passport and tracking.</p>
+          <a className="btn" href="app/">Open demo</a>
         </section>
       </main>
-      <footer className="dark"><div className="wrap">KOVA is a prototype. Figures shown are illustrative.</div></footer>
+      <footer className="dark"><div className="wrap">KOVA · Scan. Trace. Reclaim.</div></footer>
   </>,
 )

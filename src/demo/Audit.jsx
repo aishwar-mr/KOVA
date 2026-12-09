@@ -1,31 +1,33 @@
 import { useMemo } from 'react'
 import { audit } from './audit.js'
 import { day, month, n0, n1 } from './format.js'
+import { useLimit } from './ShowMore.jsx'
 
 export default function Audit({ data, model, filters, lca }) {
   const a = useMemo(() => audit(data.rows, model, filters, lca && !lca.error ? lca : null), [data, model, filters, lca])
+  const [batches, more] = useLimit(a.batches, 8)
   const pct = (x) => (x === null ? 'n/a' : `${x > 0 ? '+' : ''}${x.toFixed(0)}%`)
   const filterText = [filters.machine, filters.shift && `shift ${filters.shift}`, filters.job].filter(Boolean).join(', ') || 'all machines, shifts and jobs'
   return (
     <>
-      <p className="note"><b>Synthetic sample data.</b> Energy and carbon audit for {day(a.range.from)} to {day(a.range.to)}. Findings are possible causes from the readings, not verified on site.
+      <p className="note">Energy and carbon audit, {day(a.range.from)} to {day(a.range.to)}.
         <button className="ghost" onClick={() => window.print()}>Print or save as PDF</button></p>
       <section className="card print-head">
         <h2>Energy and carbon audit summary</h2>
-        <p className="muted">Sample Mattress Plant (fictitious) · {day(a.range.from)} to {day(a.range.to)} · {filterText} · Scope 1 and 2 only</p>
+        <p className="muted">Sample Mattress Plant · {day(a.range.from)} to {day(a.range.to)} · {filterText} · Scope 1 and 2 only</p>
       </section>
       <div className="stats">
         <div className="card stat"><p className="muted">Energy used</p><p className="value" data-testid="audit-kwh">{n0(a.kwh)} <small>kWh</small></p></div>
         <div className="card stat"><p className="muted">Carbon, Scope 1 + 2</p><p className="value">{n1(a.t)} <small>tCO₂e</small></p></div>
-        <div className="card stat"><p className="muted">Above sample benchmark</p><p className="value">{n0(a.excessKwh)} <small>kWh</small></p></div>
+        <div className="card stat"><p className="muted">Above benchmark</p><p className="value">{n0(a.excessKwh)} <small>kWh</small></p></div>
         <div className="card stat"><p className="muted">Findings</p><p className="value" data-testid="findings-count">{a.findings.length}</p></div>
       </div>
 
       <section className="card">
         <h2>By process</h2>
-        <p className="muted">Gap = energy per unit against the sample benchmark in machines.csv, an invented figure and not an industry one (negative = uses more). Loading = average kW while running ÷ rated kW; rated kW is a sample estimate, so confirm it against the nameplate and a clamp-meter reading.</p>
+        <p className="muted">Gap = energy per unit against the benchmark (negative = uses more). Loading = average kW while running ÷ rated kW.</p>
         <div className="scroll"><table className="audit-table">
-          <thead><tr>{['Process', 'Energy', 'kWh', 'Per unit of output', 'Sample benchmark', 'Gap', 'Loading', 'tCO₂e'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+          <thead><tr>{['Process', 'Energy', 'kWh', 'Per unit of output', 'Benchmark', 'Gap', 'Loading', 'tCO₂e'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
           <tbody>
             {a.processes.map((p) => (
               <tr key={p.asset_id}><th scope="row">{p.name}<small>{p.type}</small></th>
@@ -44,23 +46,23 @@ export default function Audit({ data, model, filters, lca }) {
         <h2>Findings</h2>
         <ul className="history" data-testid="findings">
           {a.findings.map((f, i) => <li key={i}><span>{f.text}</span></li>)}
-          {!a.findings.length && <li><span className="muted">No process is below the sample benchmark or outside the loading range in this period.</span></li>}
+          {!a.findings.length && <li><span className="muted">No process is below the benchmark or outside the loading range in this period.</span></li>}
         </ul>
-        <p className="muted">Flagged when a process is more than {100 - 92}% below its sample benchmark, or averages under 50% or over 90% of its rated load.</p>
       </section>
 
       <section className="card">
         <h2>By batch</h2>
-        <p className="muted">Factory energy and carbon tagged to each batch, per mattress (shared utilities and materials excluded). Only the period filter applies.</p>
+        <p className="muted">Factory energy and carbon per mattress, by batch.</p>
         {lca && !lca.error ? (
           <div className="scroll"><table>
-            <thead><tr>{['Batch', 'Month', 'Mattresses', 'kWh per mattress', 'kgCO₂e per mattress', 'Gap to sample benchmark'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
-            <tbody>{a.batches.map((b) => (
+            <thead><tr>{['Batch', 'Month', 'Mattresses', 'kWh per mattress', 'kgCO₂e per mattress', 'Gap to benchmark'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+            <tbody>{batches.map((b) => (
               <tr key={b.wo.wo_id}><th scope="row">{b.wo.product.name}</th><td>{month(b.wo.month)}</td><td>{n0(b.wo.good_units)}</td><td>{b.kwhPerUnit.toFixed(1)}</td><td>{b.kgPerUnit.toFixed(2)}</td>
                 <td>{b.efficiency === null ? 'n/a' : pct(b.efficiency - 100)}</td></tr>
             ))}</tbody>
           </table></div>
         ) : <p className="loading">Loading product data…</p>}
+        {more}
       </section>
     </>
   )

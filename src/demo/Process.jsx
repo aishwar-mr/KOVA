@@ -25,7 +25,7 @@ export default function Process({ data, lca, model }) {
   )
   return (
     <>
-      <p className="note"><b>Synthetic sample data.</b> Energy and kgCO₂e for each step of one batch. Stages, materials and shared utilities add up to the Product LCA total.</p>
+      <p className="note">Energy and kgCO₂e for each step of one batch.</p>
       <div className="row">
         <label className="inline">Product<select value={product} onChange={(e) => { setProduct(e.target.value); setBatch('') }}>{products.map((p) => <option key={p.product_id} value={p.product_id}>{p.name}</option>)}</select></label>
         <label className="inline">Batch<select value={wo.wo_id} onChange={(e) => setBatch(e.target.value)}>{orders.map((w) => <option key={w.wo_id} value={w.wo_id}>{month(w.month)} · {n0(w.good_units)} mattresses</option>)}</select></label>

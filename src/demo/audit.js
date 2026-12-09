@@ -38,7 +38,7 @@ export function audit(rows, model, filters, lm) {
   const findings = processes.flatMap((p) => {
     const out = []
     if (p.efficiency !== null && p.efficiency < BELOW) {
-      out.push({ name: p.name, saving: p.excessKwh, text: `${p.name} is ${(100 - p.efficiency).toFixed(0)}% below its sample benchmark efficiency, using about ${(10000 / p.efficiency - 100).toFixed(0)}% more energy per ${p.output_unit}. The excess is about ${Math.round(p.excessKwh).toLocaleString('en-IN')} kWh (${p.excessT.toFixed(1)} tCO₂e) in this period. Check set points, idle running and maintenance.` })
+      out.push({ name: p.name, saving: p.excessKwh, text: `${p.name} is ${(100 - p.efficiency).toFixed(0)}% below its benchmark efficiency, using about ${(10000 / p.efficiency - 100).toFixed(0)}% more energy per ${p.output_unit}. The excess is about ${Math.round(p.excessKwh).toLocaleString('en-IN')} kWh (${p.excessT.toFixed(1)} tCO₂e) in this period. Check set points, idle running and maintenance.` })
     }
     if (p.loading !== null && p.loading < LOW) out.push({ name: p.name, saving: 0, text: `${p.name} averages ${p.loading.toFixed(0)}% of its rated load while running. The motor may be oversized or run part-loaded; consider right-sizing or a variable-speed drive.` })
     if (p.loading !== null && p.loading > HIGH) out.push({ name: p.name, saving: 0, text: `${p.name} averages ${p.loading.toFixed(0)}% of its rated load while running. Check it is not overloaded.` })

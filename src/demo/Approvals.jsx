@@ -1,13 +1,13 @@
 import { describe, estimate } from './entries.js'
+import { useLimit } from './ShowMore.jsx'
 
 export default function Approvals({ data, model, resolve }) {
-  const reviewed = data.entries.filter((e) => e.status !== 'pending').reverse()
+  const [reviewed, more] = useLimit(data.entries.filter((e) => e.status !== 'pending').reverse(), 5)
   return (
     <>
       <section className="card">
         <h2>Approval queue · <span data-testid="pending">{data.pending.length}</span> pending</h2>
-        <p className="muted">Approved entries are added to the carbon ledger. Rejected entries are not counted.</p>
-        {data.pending.length === 0 ? <p className="loading">Nothing waiting for review.</p> : (
+                {data.pending.length === 0 ? <p className="loading">Nothing waiting for review.</p> : (
           <div className="scroll"><table className="queue">
             <thead><tr>{['Reading', 'Date', 'Output', 'Efficiency', 'tCO₂e', 'Submitted by', 'Action'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>
@@ -38,6 +38,7 @@ export default function Approvals({ data, model, resolve }) {
           <ul className="history">
             {reviewed.map((e) => <li key={e.id}><span>{describe(e.row, model)}<small>{e.by} · {e.row.date}</small></span><b className={`state ${e.status}`}>{e.status}</b></li>)}
           </ul>
+          {more}
         </section>
       )}
     </>

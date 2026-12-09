@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { auditCsv, circularity, computeBatch, fingerprint } from '../lca/engine.js'
 import { month, n0, n1 } from './format.js'
+import { useLimit } from './ShowMore.jsx'
 
 const kg = (x) => (x >= 100 ? n0(x) : x.toFixed(x >= 10 ? 1 : 2))
 const STAGE_COLOR = { Materials: '#2f6fb0', 'Process energy': '#0e5e55', 'Facility overhead': '#d9a21b' }
@@ -23,10 +24,11 @@ export default function Lca({ data, lca }) {
   }, [lca, data, product])
 
   const selected = batches.find((b) => b.wo.wo_id === selId) ?? batches[0]
+  const [listed, more] = useLimit(batches, 8)
 
   return (
     <>
-      <p className="note"><b>Synthetic sample data.</b> Cradle-to-gate product carbon footprint per batch (one product · one month), built from the approved ledger.</p>
+      <p className="note">Cradle-to-gate carbon footprint per batch (one product, one month).</p>
       <div className="lca">
         <section className="card lca-list">
           <div className="lca-head">
@@ -41,7 +43,7 @@ export default function Lca({ data, lca }) {
           <div className="scroll"><table className="queue batches">
             <thead><tr>{['Batch', 'Month', 'Units', 'kgCO₂e/unit', 'DQR'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>
-              {batches.map((b) => (
+              {listed.map((b) => (
                 <tr key={b.wo.wo_id} aria-selected={b === selected} onClick={() => setSelId(b.wo.wo_id)} tabIndex={0}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSelId(b.wo.wo_id))}>
                   <th scope="row">{b.wo.product.name}<small>{b.wo.product.hsn_code}</small></th>
@@ -53,6 +55,7 @@ export default function Lca({ data, lca }) {
               ))}
             </tbody>
           </table></div>
+          {more}
         </section>
         {selected && <Detail result={selected} lca={lca} />}
       </div>
@@ -100,7 +103,6 @@ function Detail({ result, lca }) {
           <tr key={l.part}><th scope="row">{l.part}</th><td>{(l.product / result.wo.good_units).toFixed(2)} kg</td><td>{l.recycled_pct}%</td><td>{l.recoverable_pct}%</td><td>{l.recovery}</td></tr>
         ))}</tbody>
       </table></div>
-      <p className="muted">Recycled content and recoverability are estimates, not supplier data.</p>
 
       <h3>Allocation cross-check</h3>
       <p className="muted">Per-unit footprint if facility overhead were shared by each key. A wide spread means the allocation choice matters.</p>
@@ -115,11 +117,10 @@ function Detail({ result, lca }) {
       <dl className="lin">
         <dt>Boundary</dt><dd>Cradle-to-gate (materials + process + facility overhead)</dd>
         <dt>Allocation</dt><dd>Facility overhead by machine-hours</dd>
-        <dt>Emission factors</dt><dd>{result.lineage.factors.map((f) => `${f}${lca.factor[f.split('@')[0]]?.status === 'placeholder' ? ' (placeholder)' : lca.factor[f.split('@')[0]]?.status === 'secondary' ? ' (stand-in)' : ''}`).join(', ')}</dd>
+        <dt>Emission factors</dt><dd>{result.lineage.factors.map((f) => `${f}`).join(', ')}</dd>
         <dt>Readings used</dt><dd>{result.lineage.reading_refs.length} tagged readings</dd>
         <dt>Fingerprint (SHA-256)</dt><dd className="hash">{hash ? <span data-testid="hash">{hash}</span> : 'computing…'}</dd>
       </dl>
-      <p className="muted">* Electricity and diesel use Indian factors; the others are international stand-ins or placeholders. Figures are illustrative, not an ISO 14067 verified result.</p>
     </section>
   )
 }

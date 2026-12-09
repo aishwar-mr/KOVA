@@ -3,6 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { LETTER_VERSION, ago } from './track.js'
 import { fromReport } from './report.js'
+import { useLimit } from '../demo/ShowMore.jsx'
 
 const when = (at) => new Date(at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -10,6 +11,7 @@ export default function Tracking({ tags, now, act }) {
   const [serial, setSerial] = useState('')
   const [paste, setPaste] = useState('')
   const [problem, setProblem] = useState('')
+  const [listed, more] = useLimit(tags, 8)
   const tag = tags.find((t) => t.serial === serial) ?? tags[0]
   const last = tag?.trail.at(-1)
   const done = tag?.state === 'Collected / recycled'
@@ -17,7 +19,7 @@ export default function Tracking({ tags, now, act }) {
   const addReport = () => {
     const { report, error } = fromReport(paste)
     const target = report && tags.find((t) => t.serial === report.serial)
-    if (error || !target) return setProblem(error ?? 'That serial has no tag in this sample.')
+    if (error || !target) return setProblem(error ?? 'That serial has no tag.')
     if (!target.consent) return setProblem(`${target.serial} has not opted in, so the report is discarded.`)
     act(target, 'report', { lat: report.lat, lng: report.lng, at: report.at })
     setSerial(target.serial); setPaste(''); setProblem('')
@@ -25,8 +27,7 @@ export default function Tracking({ tags, now, act }) {
   const sample = JSON.stringify({ serial: tag.serial, device_id: tag.device, source: 'google', lat: 18.55, lng: 73.9, seen_at: new Date(now - 600000).toISOString(), accuracy_m: 60 })
   return (
     <>
-      <p className="note"><b>Simulated tracking.</b> Mattresses, tags and positions are invented; no device is connected. A real tag shows where it was last seen, not a live position. Location is used for tracking, take-back and theft only. Real customer data needs legal review under India's DPDP Act first.</p>
-      <p className="note">Consent is collected offline: a signed letter in store, or an email reply after an online purchase. It is never asked on the website; the admin records the answer here.</p>
+      <p className="note">A tag shows where a product was last seen, not a live position. Location is used for tracking, take-back and theft only. Consent is collected offline and recorded here by the admin.</p>
       <section className="card"><TagMap tags={tags} tag={tag} pick={setSerial} /></section>
       <div className="lca">
         <section className="card">
@@ -34,7 +35,7 @@ export default function Tracking({ tags, now, act }) {
           <div className="scroll"><table className="queue batches tracked">
             <thead><tr>{['Serial', 'State', 'Consent', 'Last seen'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>
-              {tags.map((t) => (
+              {listed.map((t) => (
                 <tr key={t.serial} aria-selected={t === tag} tabIndex={0} onClick={() => setSerial(t.serial)}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSerial(t.serial))}>
                   <th scope="row">{t.serial}<small>{t.consent ? t.city : 'Location not recorded'}</small></th>
@@ -45,6 +46,7 @@ export default function Tracking({ tags, now, act }) {
               ))}
             </tbody>
           </table></div>
+          {more}
         </section>
         <section className="card stack" aria-live="polite">
           <h2>{tag.serial}<small>Mattress · {tag.wo_id} · device {tag.device}</small></h2>
@@ -64,18 +66,18 @@ export default function Tracking({ tags, now, act }) {
           </ul>
         </section>
       </div>
-      <section className="card stack">
-        <h2>Add a device report</h2>
-        <p className="muted">Paste one report as a relay would hand it over. Needed: serial, device_id, source (apple or google), lat, lng, seen_at. Optional: accuracy_m, battery_pct. Reports for a mattress that has not opted in are discarded.</p>
+      <details className="card stack">
+        <summary><b>Add a device report</b></summary>
+        <p className="muted">Paste one report (JSON). Reports for a mattress that has not opted in are discarded.</p>
         <textarea rows="3" aria-label="Device report (JSON)" value={paste} onChange={(e) => { setPaste(e.target.value); setProblem('') }} placeholder={sample} />
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="row"><button className="btn" disabled={!paste.trim()} onClick={addReport}>Add report</button><button className="ghost" onClick={() => setPaste(sample)}>Fill an example</button></div>
-      </section>
+      </details>
       <details className="card consent-letter">
-        <summary><b>Sample consent letter</b> (given in store, or emailed after an online purchase)</summary>
+        <summary><b>Consent letter</b> (given in store, or emailed after an online purchase)</summary>
         <p>We would like to fit a small tag to the mattress you bought from us. The tag records <b>when the mattress is moved and where it was last seen</b>. We use this only for <b>tracking, take-back and theft</b>, and for nothing else. We do not sell it or use it for marketing.</p>
         <p>You do not have to agree: the purchase is complete either way. If you agree, you can change your mind at any time by replying to this email or telling the store; we then delete your location history.</p>
-        <p className="muted">Letter version {LETTER_VERSION}. Sample wording, not legal advice: have it reviewed before real use.</p>
+        <p className="muted">Letter version {LETTER_VERSION}.</p>
       </details>
     </>
   )

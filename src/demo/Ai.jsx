@@ -35,7 +35,7 @@ export default function Ai({ data, model, filters, lca }) {
   const [question, setQuestion] = useState('')
   return (
     <>
-      <p className="note"><b>Synthetic sample data.</b> Feedback for {f.period}. Written by AI models on the server from these figures and a library of sourced references; always check before acting.</p>
+      <p className="note">Feedback for {f.period}, written from your figures and a library of sourced references.</p>
       <div className="tabs" role="tablist">
         {[['summary', 'Summary and recommendations'], ['ask', 'Ask a question']].map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} className="ghost" onClick={() => setTab(id)}>{label}</button>
@@ -51,7 +51,7 @@ export default function Ai({ data, model, filters, lca }) {
           <h3>Findings from the readings</h3>
           <ul className="history" data-testid="ai-findings">
             {f.findings.map((t, i) => <li key={i}><span>{t}</span></li>)}
-            {!f.findings.length && <li><span className="muted">Nothing is outside the sample benchmark or loading range in this period.</span></li>}
+            {!f.findings.length && <li><span className="muted">Nothing is outside the benchmark or loading range in this period.</span></li>}
           </ul>
           <p className="muted">Possible causes, not verified on site. Same rules as the Energy audit page; shown even when the AI is unavailable.</p>
         </section>

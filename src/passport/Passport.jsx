@@ -25,7 +25,6 @@ export function Consumer({ serial, base }) {
     <main className="content public">
       <h1><small>Digital product passport</small>{s.product.name}</h1>
       <div className="card"><p className="muted">Serial {s.u.serial}</p><Fields rows={consumerFields(s.pp, s.product)} /></div>
-      <p className="note">Sample data for a fictitious plant.</p>
     </main>
   )
 }
@@ -51,7 +50,6 @@ export default function Passport({ data, lca, serial: initial, units, tags = [],
   const links = urls(u.serial, location.href)
   return (
     <>
-      <p className="note"><b>Static site.</b> All data files are public: the two views separate what is shown, not what can be reached. Certificate numbers are fictitious.</p>
       <div className="row">
         <label className="inline">Serial<select value={serial} onChange={(e) => { location.hash = `#/passport/${e.target.value}` }}>{units.map((x) => <option key={x.serial}>{x.serial}</option>)}</select></label>
         <button className="btn" onClick={() => print()}>Print labels</button>

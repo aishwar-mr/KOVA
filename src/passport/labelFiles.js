@@ -30,7 +30,7 @@ export function labelPdf({ serial, product, consumerUrl, fullUrl }) {
   qr(consumerUrl, LEFT, 100); qr(fullUrl, LEFT + SIZE + GAP, 100)
   text('F2', 9, LEFT, H - 236, 'Consumer (public)'); text('F2', 9, LEFT + SIZE + GAP, H - 236, 'Full passport (sign-in)')
   text('F1', 5, LEFT, H - 270, consumerUrl.slice(0, 95)); text('F1', 5, LEFT, H - 280, fullUrl.slice(0, 95))
-  text('F1', 6, LEFT, 30, 'Sample label for a fictitious product. Prototype, not a compliance mark.')
+  text('F1', 6, LEFT, 30, 'KOVA digital product passport')
 
   const stream = out.join('\n')
   const objects = [

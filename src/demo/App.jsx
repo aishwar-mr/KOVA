@@ -153,16 +153,33 @@ export default function App() {
       <div className="main">
         <div className="topbar">
           <button className="menu-toggle" aria-expanded={menu} onClick={() => setMenu(!menu)}>Menu</button>
-          <h1><small>Sample Mattress Plant (fictitious)</small>{title}</h1>
+          <h1><small>Sample Mattress Plant</small>{title}</h1>
           {(current === 'dashboard' || View) && (
             <div className="filters">
-              {Object.entries(options).map(([key, [label, list]]) => (
-                <label key={key}>{label}
-                  <select value={filters[key]} onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}>
-                    {list.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-                  </select>
-                </label>
-              ))}
+              {['period', 'machine', 'shift', 'job'].map((key) => {
+                const [label, list] = options[key]
+                const field = (
+                  <label key={key}>{label}
+                    <select value={filters[key]} onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}>
+                      {list.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                    </select>
+                  </label>
+                )
+                return key === 'period' ? field : null
+              })}
+              <details className="more-filters">
+                <summary>{['machine', 'shift', 'job'].some((k) => filters[k]) ? 'More filters (on)' : 'More filters'}</summary>
+                <div>{['machine', 'shift', 'job'].map((key) => {
+                  const [label, list] = options[key]
+                  return (
+                    <label key={key}>{label}
+                      <select value={filters[key]} onChange={(e) => setFilters({ ...filters, [key]: e.target.value })}>
+                        {list.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                      </select>
+                    </label>
+                  )
+                })}</div>
+              </details>
             </div>
           )}
           {saved.role === 'admin' && <a className="ghost bell" href="#/tracking" aria-label={`${raised.length} movement alerts`}>🔔 {raised.length}</a>}
@@ -183,7 +200,7 @@ export default function App() {
               : <p className="loading" role="status">Loading product data…</p>)
             : View
             ? <View data={data} model={model} filters={filters} lca={lca} />
-            : <div className="card empty"><h2>{title}</h2><p>This page is coming in a later build step.</p><a className="btn" href="#/dashboard">Back to dashboard</a></div>}
+            : <div className="card empty"><h2>{title}</h2><p>Nothing to show here yet.</p><a className="btn" href="#/dashboard">Back to dashboard</a></div>}
         </main>
         {toast && <p className="toast" role="status">{toast}</p>}
       </div>
@@ -208,7 +225,7 @@ function Login({ onEnter }) {
           <p className="kicker">Smart Fibre Recovery System</p>
           <h2>Scan. Trace. Reclaim.</h2>
         </div>
-        <p className="muted">Prototype running on synthetic sample data.</p>
+        
       </div>
       <form className="login-form" onSubmit={submit}>
         <div>

@@ -26,7 +26,7 @@ export default function Dashboard({ data, model, filters, role, resolve, lca }) 
   const { pending } = data
   return (
     <>
-      <p className="note"><b>Synthetic sample data</b> · {day(s.range.from)} to {day(s.range.to)}</p>
+      <p className="note">{day(s.range.from)} to {day(s.range.to)}</p>
       <section className="cluster" aria-label="Net carbon footprint">
         <div className="net">
           <p className="lbl">Factory footprint, Scope 1 + 2 · {filters.period.toLowerCase()}</p>
@@ -37,23 +37,22 @@ export default function Dashboard({ data, model, filters, role, resolve, lca }) 
               <div key={i}><dt><i style={{ background: SCOPE_COLORS[i] }} />Scope {i + 1}</dt><dd>{n1(v)}</dd></div>
             ))}
           </dl>
-          <p className="lbl s3"><i style={{ background: SCOPE_COLORS[2] }} />Scope 3 estimate, not included above: <b data-testid="scope3">{n1(s.s3)}</b> tCO₂e (materials, freight, commute; placeholder-based, not for reporting)</p>
+          <p className="lbl s3"><i style={{ background: SCOPE_COLORS[2] }} />Scope 3 estimate, not included above: <b data-testid="scope3">{n1(s.s3)}</b> tCO₂e (materials, freight, commute)</p>
         </div>
-        <Gauge pct={s.efficiency} bench={100} label="Fleet efficiency" sub="100% = sample benchmark" />
+        <Gauge pct={s.efficiency} bench={100} label="Fleet efficiency" sub="100% = benchmark" />
         <Gauge pct={s.completeness} bench={98} label="Data completeness" sub={`${pending.length} pending`} />
       </section>
 
       <div className="stats">
         <Stat label="Electricity used" value={n0(s.energy)} unit="kWh" />
-        <Stat label="Intensity, Scope 1+2" value={s.intensity === null ? 'n/a' : s.intensity.toFixed(2)} unit="tCO₂e/₹ lakh" />
-        <Stat label="Avg efficiency" value={s.efficiency ?? 'n/a'} unit="%" />
-        <Stat label="Below 92% of sample benchmark" value={s.below} unit="machines" />
+        <Stat label="Carbon intensity" value={s.intensity === null ? 'n/a' : s.intensity.toFixed(2)} unit="tCO₂e/₹ lakh" />
+        <Stat label="Machines below benchmark" value={s.below} unit="of 10" />
       </div>
 
       <div className="two">
         <section className="card">
           <h2>Energy by source</h2>
-          <p className="muted">Counts electricity, gas, diesel and LPG used on site (Scope 1 and 2). Fuels are converted to kWh with their calorific values. Materials, water, freight and commuting are not energy here.</p>
+          <p className="muted">Electricity and fuels used on site (Scope 1 and 2).</p>
           <div className="scroll"><table>
             <thead><tr>{['Source', 'Used', 'kWh', 'tCO₂e'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>{s.mix.map((m) => (
@@ -70,7 +69,7 @@ export default function Dashboard({ data, model, filters, role, resolve, lca }) 
 
       <section className="card">
         <h2>Carbon by product</h2>
-        <p className="muted">Cradle-to-gate kgCO₂e per mattress for the period's batches. <b>A product footprint includes materials</b> (a Scope 3 estimate), so it is larger than the factory share. These figures rest on placeholder and international stand-in emission factors. Machine, shift and job filters do not apply.</p>
+        <p className="muted">kgCO₂e per mattress, materials included.</p>
         {products ? (
           <div className="scroll"><table>
             <thead><tr>{['Product', 'Mattresses', 'Per mattress', 'of which materials', 'of which factory'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
