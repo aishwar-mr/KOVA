@@ -169,6 +169,23 @@ for (const width of [1280, 360]) {
     expect(await move.isDisabled(), 'movement allowed without consent')
     await go('Dashboard')
 
+    // Passport: admin sees both QR codes; the public URL works signed out and hides the full record.
+    await go('Passport')
+    await page.locator('.qr svg').nth(1).waitFor({ timeout: 5000 })
+    expect((await page.locator('.qr svg').count()) === 2, 'expected two QR codes')
+    await page.getByText('Bill of materials').waitFor()
+    await fits('passport')
+    await shot('passport')
+    const serial = await page.getByLabel('Serial').inputValue()
+    const pub = await browser.newPage({ viewport: { width, height: 800 } })
+    await pub.goto(`${base}app/#/p/${serial}`, { waitUntil: 'networkidle' })
+    await pub.getByText('Flammability (FR)').waitFor({ timeout: 5000 })
+    expect((await pub.getByText('Bill of materials').count()) === 0 && (await pub.getByText('BIS licence').count()) === 0, 'consumer view leaks full record')
+    expect(await pub.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow on consumer passport')
+    await pub.screenshot({ path: `.screenshots/${width}-consumer.png`, fullPage: true })
+    await pub.close()
+    await go('Dashboard')
+
     await page.getByRole('button', { name: 'Approve' }).first().click()
     const approved = await exact()
     expect(approved > startExact, 'approval did not raise the total')

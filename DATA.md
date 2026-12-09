@@ -109,6 +109,7 @@ These files drive the product footprint and, later, the passport. All synthetic.
 | `workorders.csv` | batch (one product, one month) | wo_id, product_id, job_id, month, good_units, scrap_units |
 | `process.csv` | process step | product_id, seq, stage, sub_process, asset_id |
 | `chemicals.csv` | substance in a material | material, stage, chemical, cas, role, amount, basis (pphp = parts per hundred polyol) |
+| `passport.csv` | product | product_id, category, fr_rating, fr_treatment, bis_licence, fibre_composition, gsm, weave, dye_certificate, chemical_certificate, care, warranty_years, expected_life_years, epr_status, take_back, recyclability (from bom.csv), buyback_note, provenance_cluster. Licence and certificate numbers are fictitious; the flammability result is illustrative |
 | `units.csv` | serial number (three per batch) | serial, product_id, wo_id |
 
 `chemicals.csv` describes materials already in the BOM; never add it to a footprint.

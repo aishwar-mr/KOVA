@@ -195,7 +195,26 @@ csv('pending.csv', ['id', 'submitted_by', 'submitted_at', ...COLUMNS], pending)
 csv('products.csv', ['product_id', 'job_id', 'name', 'hsn_code', 'unit_mass_kg', 'unit_price_inr', 'scrap_rate'], quoted(products, 'name'))
 csv('bom.csv', ['product_id', 'part', 'material', 'mass_kg_per_unit', 'factor_id', 'dqr', 'recycled_pct', 'recoverable_pct', 'recovery'], quoted(bom, 'material'))
 csv('chemicals.csv', ['material', 'stage', 'chemical', 'cas', 'role', 'amount', 'basis'], quoted(chemicals, 'stage', 'chemical', 'role'))
+// Per-product passport facts. Ticking GSM/weave and recoverable mass come from the BOM; certificates are fictitious.
+const passport = products.map((p, i) => {
+  const parts = bom.filter((b) => b.product_id === p.product_id), tick = parts.find((b) => b.part === 'Ticking').material
+  const mass = parts.reduce((a, b) => a + b.mass_kg_per_unit, 0), rec = parts.reduce((a, b) => a + (b.mass_kg_per_unit * b.recoverable_pct) / 100, 0)
+  const n = String(i + 1).padStart(4, '0')
+  return { product_id: p.product_id, category: 'Mattress', fr_rating: 'Sample flammability test, illustrative result (not a certified rating)',
+    fr_treatment: 'Organophosphorus flame retardant finish on the ticking, about 8% on fabric weight, applied by the fabric supplier',
+    bis_licence: `IS 13489 (voluntary). Licence no. SAMPLE-${n} (fictitious)`, fibre_composition: 'Polyester 100% (ticking)',
+    gsm: tick.match(/(\d+) GSM/)[1], weave: /jacquard/i.test(tick) ? 'Knit jacquard' : /damask/i.test(tick) ? 'Woven damask' : 'Knit',
+    dye_certificate: `Dye safety certificate DSC-SAMPLE-${n} (fictitious)`, chemical_certificate: `Chemical safety certificate CSC-SAMPLE-${n} (fictitious)`,
+    care: 'Spot clean with a damp cloth and mild soap, air the mattress regularly and rotate it every three months.',
+    warranty_years: [10, 7, 8][i], expected_life_years: [10, 8, 9][i],
+    epr_status: 'Voluntary take-back; no mandatory mattress EPR rule found (check current rules)',
+    take_back: 'Contact the seller to book a collection when the mattress reaches end of life; the plant takes it back for dismantling',
+    recyclability: `${Math.round((rec / mass) * 100)}% of mass recoverable (estimate)`, buyback_note: 'Buyback value not set in this sample',
+    provenance_cluster: 'Maharashtra, India' }
+})
 csv('process.csv', ['product_id', 'seq', 'stage', 'sub_process', 'asset_id'], quoted(process_, 'sub_process'))
+csv('passport.csv', ['product_id', 'category', 'fr_rating', 'fr_treatment', 'bis_licence', 'fibre_composition', 'gsm', 'weave', 'dye_certificate', 'chemical_certificate', 'care', 'warranty_years', 'expected_life_years', 'epr_status', 'take_back', 'recyclability', 'buyback_note', 'provenance_cluster'],
+  quoted(passport, 'fr_rating', 'fr_treatment', 'bis_licence', 'dye_certificate', 'chemical_certificate', 'care', 'epr_status', 'take_back', 'recyclability', 'provenance_cluster', 'buyback_note', 'fibre_composition'))
 csv('workorders.csv', ['wo_id', 'product_id', 'job_id', 'month', 'good_units', 'scrap_units'], workorders)
 csv('units.csv', ['serial', 'product_id', 'wo_id'], units)
 

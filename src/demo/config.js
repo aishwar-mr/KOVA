@@ -9,7 +9,7 @@ export const USERS = {
 
 export const NAV = {
   admin: [
-    ['Operate', [['dashboard', 'Dashboard'], ['input', 'Data input'], ['approvals', 'Approvals'], ['tracking', 'Tracking']]],
+    ['Operate', [['dashboard', 'Dashboard'], ['input', 'Data input'], ['approvals', 'Approvals'], ['tracking', 'Tracking'], ['passport', 'Passport']]],
     ['Analyse', [['analytics', 'Analytics'], ['esg', 'ESG · Scopes'], ['machines', 'Machine footprint'], ['process', 'Process view'], ['audit', 'Energy audit'], ['lca', 'Product LCA'], ['ai', 'AI feedback']]],
     ['Report', [['reports', 'Compliance reports']]],
   ],

@@ -219,3 +219,15 @@ test('allocation sensitivity reacts to the key', () => {
   assert.ok(Math.max(...vals) >= Math.min(...vals))
   assert.ok(r.spreadPct >= 0 && Number.isFinite(r.spreadPct))
 })
+
+test('passport.csv has one complete row per product', () => {
+  const grid = parseCsv(read('passport.csv'))
+  assert.ok(grid.every((r) => r.length === grid[0].length), 'a passport row has a stray comma')
+  const rows = csvObjects(read('passport.csv'))
+  assert.deepEqual(rows.map((r) => r.product_id).sort(), csvObjects(read('products.csv')).map((p) => p.product_id).sort())
+  for (const r of rows) {
+    for (const [k, v] of Object.entries(r)) assert.ok(v !== '', k)
+    assert.ok(Number.isFinite(Number(r.warranty_years)) && Number.isFinite(Number(r.expected_life_years)))
+    for (const k of ['bis_licence', 'dye_certificate', 'chemical_certificate']) assert.match(r[k], /fictitious/)
+  }
+})

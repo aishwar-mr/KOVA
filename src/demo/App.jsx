@@ -13,6 +13,7 @@ import { loadLca } from '../lca/loadLca.js'
 import { NAV, PERIODS, SHIFTS, USERS } from './config.js'
 import { buildData, emptyFilters, parseState } from './logic.js'
 import { loadModel } from '../data/model.js'
+import Passport, { Consumer } from '../passport/Passport.jsx'
 import Tracking from '../track/Tracking.jsx'
 import { alerts, record, registry } from '../track/track.js'
 import { csvObjects } from '../data/parse.js'
@@ -23,6 +24,7 @@ const load = () => {
   try { return parseState(localStorage.getItem(KEY)) } catch { return parseState(null) }
 }
 const pageFromHash = () => location.hash.replace('#/', '') || 'dashboard'
+const consumerSerial = (page) => (page.startsWith('p/') ? decodeURIComponent(page.slice(2)) : '')
 // app/ sits one level below the site root, in dev and on GitHub Pages alike.
 const DATA_URL = new URL('../data/', location.href)
 
@@ -61,6 +63,7 @@ export default function App() {
   }, [])
 
   const setRole = (role) => setSaved((s) => ({ ...s, role }))
+  if (consumerSerial(page)) return <Consumer serial={consumerSerial(page)} base={DATA_URL} />
   if (!saved.role) return <Login onEnter={(role) => { location.hash = '#/dashboard'; setRole(role) }} />
 
   if (model?.error) return <p className="loading" role="alert">Could not load the data: {model.error}</p>
@@ -68,7 +71,7 @@ export default function App() {
 
   const groups = NAV[saved.role]
   const items = groups.flatMap(([, list]) => list)
-  const [current, title] = items.find(([id]) => id === page) ?? items[0]
+  const [current, title] = items.find(([id]) => id === page.split('/')[0]) ?? items[0]
   const { pending } = data
   const user = USERS[saved.role]
   const View = FILTERED[current]
@@ -140,7 +143,7 @@ export default function App() {
             ))}
           </div>
         </div>
-        <main className="content">
+        <main className={current === 'passport' ? 'content print-qr' : 'content'}>
           {failure && <p className="problem" role="alert">{failure}</p>}
           {current === 'dashboard'
             ? <Dashboard data={data} model={model} filters={filters} role={saved.role} resolve={resolve} lca={lca} />
@@ -150,9 +153,9 @@ export default function App() {
             ? <Approvals data={data} model={model} resolve={resolve} />
             : current === 'tracking'
             ? <Tracking tags={tags} now={now} act={act} />
-            : current === 'lca' || current === 'process'
+            : current === 'lca' || current === 'process' || current === 'passport'
             ? (lca && !lca.error
-              ? (current === 'lca' ? <Lca data={data} lca={lca} /> : <Process data={data} lca={lca} model={model} />)
+              ? (current === 'lca' ? <Lca data={data} lca={lca} /> : current === 'passport' ? <Passport data={data} lca={lca} units={units} serial={page.split('/')[1] && decodeURIComponent(page.split('/')[1])} /> : <Process data={data} lca={lca} model={model} />)
               : <p className="loading" role="status">Loading product data…</p>)
             : View
             ? <View data={data} model={model} filters={filters} lca={lca} />
