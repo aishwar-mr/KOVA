@@ -1,5 +1,5 @@
 // Golden-question evaluation of the live AI function.
-// Usage: KOVA_EMAIL=... KOVA_PASSWORD=... node scripts/eval-ai.mjs [--first N]
+// Usage: KOVA_EMAIL=... KOVA_PASSWORD=... node scripts/eval-ai.mjs [--first N] [--from N]   (--from N skips the first N questions)
 // Each question runs once through Ask (with the writer and reviewer loop). The function allows 30 runs an hour per account,
 // so check how many you have used; the script stops cleanly at the limit. Results are also saved to docs/evals/ (private).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -17,6 +17,8 @@ const passages = JSON.parse(readFileSync('supabase/knowledge/passages.json', 'ut
 let golden = JSON.parse(readFileSync('supabase/knowledge/golden.json', 'utf8'))
 const first = process.argv.indexOf('--first')
 if (first > 0) golden = golden.slice(0, Number(process.argv[first + 1]))
+const from = process.argv.indexOf('--from')
+if (from > 0) golden = golden.slice(Number(process.argv[from + 1]))
 
 const rows = []
 for (const item of golden) {
