@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AllFailed, cleanReadings, makeChain, reflect, unsupportedNumbers } from './core.js'
+import { AllFailed, cleanReadings, normalizeCitations, makeChain, reflect, unsupportedNumbers } from './core.js'
 
 const ok = (text) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: text } }], candidates: [{ content: { parts: [{ text }] } }] }) })
 const down = { ok: false, status: 503, json: async () => ({}) }
@@ -66,4 +66,9 @@ test('cleanReadings keeps known fields, drops bad rows, gives a stable ref', () 
   assert.equal(row.quantity, 82.6); assert.equal(row.evil, undefined); assert.equal(row.output_qty, 346)
   assert.equal(row.ref, cleanReadings([good])[0].ref); assert.equal(cleanReadings([{ ...good, ref: 'S-1' }])[0].ref, 'S-1')
   assert.deepEqual(cleanReadings('nope'), []); assert.equal(cleanReadings(Array(500).fill(good)).length, 200)
+})
+
+test('citation styles from different models are normalised to [S1]', () => {
+  assert.equal(normalizeCitations('a【S1】 b (S2) c [ S3 ] d [S4]'), 'a[S1] b [S2] c [S3] d [S4]')
+  assert.equal(normalizeCitations('2 (S&P) and (Section 5)'), '2 (S&P) and (Section 5)') // ordinary brackets untouched
 })

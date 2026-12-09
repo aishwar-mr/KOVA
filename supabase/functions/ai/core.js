@@ -4,7 +4,7 @@
 export const ORDER = ['groq', 'gemini', 'openrouter']
 export const DEFAULT_MODELS = {
   groq: 'openai/gpt-oss-120b', // model names retire: override with the GROQ_MODEL / GEMINI_MODEL / OPENROUTER_MODEL secrets, no redeploy of code needed
-  gemini: 'gemini-flash-latest',
+  gemini: 'gemini-3.5-flash-lite', // the bigger Gemini models were overloaded (503) when tested; this one answers in about a second
   openrouter: 'meta-llama/llama-3.3-70b-instruct',
 }
 const TIMEOUT_MS = 15000
@@ -65,6 +65,9 @@ export function makeChain({ keys, models = DEFAULT_MODELS, fetcher = fetch, now 
   return { call, trail }
 }
 
+// Some models write 【S1】 or (S1); the page and the checks expect [S1].
+export const normalizeCitations = (t) => t.replace(/[【\[(]\s*S(\d+)\s*[】\])]/g, '[S$1]')
+
 const numbersIn = (s) => [...String(s).matchAll(/\d[\d,]*(?:\.\d+)?/g)].map((m) => Number(m[0].replace(/,/g, ''))).filter(Number.isFinite)
 
 // Every figure the answer quotes (3+ digits or a decimal) must be within 1% of a figure in the sources.
@@ -76,11 +79,11 @@ export function unsupportedNumbers(answer, sourceText) {
 
 export const context = (chunks) => chunks.map((c, i) => `[S${i + 1}] ${c.publisher}, ${c.source_title} (${c.year}), ${c.locator}: "${c.quote}" -- ${c.summary}`).join('\n')
 
-const RULES = 'Use only the plant figures and the numbered sources given. Cite a numbered source as [S1] only for a claim it actually supports, and cite only sources you used. The plant figures are not numbered sources: refer to them as "the plant figures", never as [S#]. Never invent a number or a benchmark. If the inputs do not cover the question or a point, say so plainly and cite nothing for it. Benchmarks in the plant figures are invented samples; the numbered sources are the only real references. Findings are possible causes, not verified; give a concrete possible cause (for example set points, idle running, leaks, oversizing) and never restate a finding as its own cause.'
+const RULES = 'Use only the plant figures and the numbered sources given. Cite a numbered source as [S1] only for a claim it actually supports, and cite only sources you used. The plant figures are not numbered sources: refer to them as "the plant figures", never as [S#]. Never invent a number or a benchmark. If the inputs do not cover the question or a point, say so plainly and cite nothing for it. Benchmarks in the plant figures are invented samples; the numbered sources are the only real references. Findings are possible causes, not verified. Phrase every cause as something to check (for example set points, idle running, leaks, oversizing), take it from the findings or the sources, and never restate a finding as its own cause. Never state a fact about the plant that is not in the plant figures (equipment you were not told about, how it is operated, what is installed), and never recommend equipment, retrofits or projects that appear in neither the findings nor the sources. Rank actions by the kWh at stake given in the figures.'
 
-export const SUMMARY_SYSTEM = `You write the weekly energy and carbon feedback for the manager of an Indian mattress plant. ${RULES} Write 250 to 350 words: one short overview paragraph of the period, then 3 to 5 numbered recommendations ordered by size of saving. Each recommendation: what the figures show, the likely cause, the action, who should do it (operator, maintenance, manufacturer or admin), and the kWh and tCO2e at stake when the figures give them. Plain language, no padding.`
+export const SUMMARY_SYSTEM = `You write the energy and carbon feedback for the period in the plant figures, for the manager of an Indian mattress plant. ${RULES} Write 250 to 350 words: one short overview paragraph of the period, then 3 to 5 numbered recommendations ordered by size of saving. Each recommendation: what the figures show, the likely cause, the action, who should do it (operator, maintenance, manufacturer or admin), and the kWh and tCO2e at stake when the figures give them. Plain language, no padding.`
 export const ASK_SYSTEM = `You answer questions from a plant manager about the plant's energy, carbon and compliance. ${RULES} Keep it under 200 words, practical, and end with the sources you used.`
-const CRITIC_SYSTEM = 'You are a strict reviewer. Score the draft against the plant figures and numbered sources. Reply with JSON only: {"groundedness":1-5,"numbers":1-5,"usefulness":1-5,"issues":["short issue", ...]}. groundedness: every claim backed by the figures or a cited source. numbers: every figure appears in the inputs (score 5 if the draft has no figures). usefulness: specific, actionable, right length. A draft that honestly says the inputs do not cover the question, without inventing anything, deserves 5 on all three. Penalise [S#] labels attached to plant figures, and citations of sources the draft does not use.'
+const CRITIC_SYSTEM = 'You are a strict reviewer. Score the draft against the plant figures and numbered sources. Reply with JSON only: {"groundedness":1-5,"numbers":1-5,"usefulness":1-5,"issues":["short issue", ...]}. groundedness: every claim backed by the figures or a cited source. numbers: every figure appears in the inputs (score 5 if the draft has no figures). usefulness: specific, actionable, right length. A draft that honestly says the inputs do not cover the question, without inventing anything, deserves 5 on all three. Penalise [S#] labels attached to plant figures, and citations of sources the draft does not use. Give groundedness 2 or lower to any claim about the plant, its equipment or how it is run that is not in the plant figures, and to any recommended retrofit or equipment that appears in neither the findings nor the sources.'
 
 const parseScores = (t) => {
   try {
@@ -93,6 +96,7 @@ const parseScores = (t) => {
 // Write, then review with a different model, then revise. Stops at min score >= 4 with clean numbers, or at the cap.
 export async function reflect(chain, { system, user, sourceText, cap, threshold = 4 }) {
   let { text: draft, provider: writer } = await chain.call([{ role: 'system', content: system }, { role: 'user', content: user }])
+  draft = normalizeCitations(draft)
   const rounds = []
   let lastMin = 0
   for (let r = 0; r < cap; r++) {
@@ -107,7 +111,7 @@ export async function reflect(chain, { system, user, sourceText, cap, threshold 
     if (min >= threshold && !bad.length) return { answer: draft, rounds, flagged: false }
     const issues = [...(scores?.issues ?? []), ...(bad.length ? [`These figures are not in the inputs: ${bad.join(', ')}. Remove or correct them.`] : [])]
     try {
-      draft = (await chain.call([{ role: 'system', content: system }, { role: 'user', content: `${user}\n\nYOUR PREVIOUS DRAFT:\n${draft}\n\nREVIEWER ISSUES:\n- ${issues.join('\n- ') || 'improve quality'}\n\nWrite the improved version only.` }])).text
+      draft = normalizeCitations((await chain.call([{ role: 'system', content: system }, { role: 'user', content: `${user}\n\nYOUR PREVIOUS DRAFT:\n${draft}\n\nREVIEWER ISSUES:\n- ${issues.join('\n- ') || 'improve quality'}\n\nWrite the improved version only.` }])).text)
     } catch (e) { if (e instanceof AllFailed) break; throw e }
   }
   return { answer: draft, rounds, flagged: lastMin < threshold || unsupportedNumbers(draft, sourceText).length > 0 }

@@ -6,9 +6,9 @@ import { AllFailed, ASK_SYSTEM, cleanReadings, context, DEFAULT_MODELS, makeChai
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 const keys = { groq: Deno.env.get('GROQ_API_KEY'), gemini: Deno.env.get('GEMINI_API_KEY'), openrouter: Deno.env.get('OPENROUTER_API_KEY') }
 const models = { ...DEFAULT_MODELS, groq: Deno.env.get('GROQ_MODEL') ?? DEFAULT_MODELS.groq, gemini: Deno.env.get('GEMINI_MODEL') ?? DEFAULT_MODELS.gemini, openrouter: Deno.env.get('OPENROUTER_MODEL') ?? DEFAULT_MODELS.openrouter }
-const CAP = { summary: 4, ask: 2 } // reflection rounds
+const CAP = { summary: 3, ask: 2 } // reflection rounds
 const PER_HOUR = 30
-const PROMPTS = 'v2' // bump when prompts or models change, so cached summaries are rewritten
+const PROMPTS = 'v3' // bump when prompts or models change, so cached summaries are rewritten
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'POST, OPTIONS' }
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json' } })
 
