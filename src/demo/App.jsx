@@ -18,6 +18,7 @@ import Passport, { Consumer } from '../passport/Passport.jsx'
 import Tracking from '../track/Tracking.jsx'
 import { alerts, record, registry } from '../track/track.js'
 import { csvObjects } from '../data/parse.js'
+import { request } from '../ai/ai.js'
 import { authEmail, authRole, signIn, signOut } from '../auth/auth.js'
 
 const KEY = 'karbon-demo'
@@ -82,8 +83,10 @@ export default function App() {
   const email = authEmail() ?? USERS[saved.role].email
   const user = { ...USERS[saved.role], name: email, short: email.split('@')[0], initials: email.slice(0, 2).toUpperCase(), email }
   const View = FILTERED[current]
-  const resolve = (id, how) => setSaved((s) => ({ ...s, resolved: { ...s.resolved, [id]: how } }))
-  const addRows = (rows) => setSaved((s) => ({ ...s, added: [...data.imported, ...rows] }))
+  // Approved and imported readings are also saved to the database (admin only; the server checks). Best effort: the demo keeps working offline.
+  const save = (rows) => { if (saved.role === 'admin' && rows.length) request({ mode: 'record', rows }).catch(() => setToast('Saved on this device only: the database could not be reached.')) }
+  const resolve = (id, how) => { if (how === 'approved') save(data.pending.filter((e) => e.id === id).map((e) => e.row)); setSaved((s) => ({ ...s, resolved: { ...s.resolved, [id]: how } })) }
+  const addRows = (rows) => { save(rows); setSaved((s) => ({ ...s, added: [...data.imported, ...rows] })) }
   const submit = (row) => setSaved((s) => ({ ...s, submitted: [...s.submitted,
     { id: `u${Date.now()}`, by: user.short, at: new Date().toLocaleString('sv-SE').slice(0, 16), row }] }))
   const act = (tag, type, extra) => {

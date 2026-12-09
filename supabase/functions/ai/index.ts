@@ -1,7 +1,7 @@
 // KOVA AI function: summary and ask, with retrieval, three-provider fallback and reflection review.
 // Secrets (GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY) are Supabase secrets. Deploy with --no-verify-jwt: the session is checked below.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { AllFailed, ASK_SYSTEM, context, DEFAULT_MODELS, makeChain, reflect, SUMMARY_SYSTEM } from './core.js'
+import { AllFailed, ASK_SYSTEM, cleanReadings, context, DEFAULT_MODELS, makeChain, reflect, SUMMARY_SYSTEM } from './core.js'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 const keys = { groq: Deno.env.get('GROQ_API_KEY'), gemini: Deno.env.get('GEMINI_API_KEY'), openrouter: Deno.env.get('OPENROUTER_API_KEY') }
@@ -67,6 +67,14 @@ Deno.serve(async (req) => {
     return reply({ ingested: done })
   }
 
+  if (body.mode === 'record') { // approved readings are saved for the knowledge of the AI; admin only
+    if (profile.role !== 'admin') return reply({ error: 'Admin only' }, 403)
+    const rows = cleanReadings(body.rows)
+    if (!rows.length) return reply({ error: 'No valid rows' }, 400)
+    const { error } = await db.from('submissions').upsert(rows.map((r) => ({ kind: 'reading', ref: r.ref, payload: r, created_by: u.user.id })), { onConflict: 'kind,ref' })
+    return error ? reply({ error: 'Could not save' }, 500) : reply({ saved: rows.length })
+  }
+
   if (body.mode !== 'summary' && body.mode !== 'ask') return reply({ error: 'Unknown mode' }, 400)
   if (profile.role === 'operator') return reply({ error: 'Not available for operators' }, 403)
   const factsText = JSON.stringify(body.facts ?? null)
@@ -88,7 +96,8 @@ Deno.serve(async (req) => {
 
   const chunks = await retrieve(body.mode === 'ask' ? question : (body.facts.findings ?? []).slice(0, 4).join(' ') || 'energy efficiency motors compressed air')
   const { data: company } = await db.from('company_benchmarks').select('process,metric,value,unit,source')
-  const sourceText = [`PLANT FIGURES: ${factsText}`, company?.length ? `PLANT'S OWN BENCHMARKS: ${JSON.stringify(company)}` : '', 'NUMBERED SOURCES:', context(chunks as never[]) || '(none found)'].join('\n')
+  const { data: recent } = body.mode === 'ask' ? await db.from('submissions').select('payload').eq('kind', 'reading').order('id', { ascending: false }).limit(20) : { data: null }
+  const sourceText = [`PLANT FIGURES: ${factsText}`, recent?.length ? `RECENTLY APPROVED READINGS (from the database, newest first): ${JSON.stringify(recent.map((r: any) => r.payload))}` : '', company?.length ? `PLANT'S OWN BENCHMARKS: ${JSON.stringify(company)}` : '', 'NUMBERED SOURCES:', context(chunks as never[]) || '(none found)'].join('\n')
   const user = body.mode === 'ask' ? `${sourceText}\n\nQUESTION: ${question}` : `${sourceText}\n\nWrite the summary and recommendations now.`
 
   const chain = makeChain({ keys, models })

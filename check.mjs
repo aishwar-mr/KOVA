@@ -69,6 +69,7 @@ for (const width of [1280, 360]) {
   await page.route('**/functions/v1/ai', async (route) => {
     const body = route.request().postDataJSON()
     aiCalls.push({ auth: route.request().headers().authorization, mode: body.mode })
+    if (body.mode === 'record') return route.fulfill({ json: { saved: body.rows.length } })
     if (aiDown) return route.fulfill({ status: 503, json: { error: 'all_models_failed' } })
     const sources = [{ id: 'bee-compressor-leak', publisher: 'BEE', source_title: 'Checklist', year: 'n.d.', locator: 'Compressed air', url: 'https://example.org/bee' }]
     route.fulfill({ json: { answer: body.mode === 'ask' ? 'Check the stitching line first [S1].' : 'Overview of the month. 1. Fix the oven [S1].', sources, cached: false, rounds: 2, flagged: false, models: ['groq', 'gemini'] } })
@@ -290,6 +291,7 @@ for (const width of [1280, 360]) {
 
     await page.getByRole('button', { name: 'Approve' }).first().click()
     const approved = await exact()
+    expect(aiCalls.some((c) => c.mode === 'record' && c.auth === 'Bearer tok:joe@kova.com'), 'approval was not saved to the database')
     expect(approved > startExact, 'approval did not raise the total')
     await page.reload({ waitUntil: 'networkidle' })
     await page.getByTestId('total').waitFor()

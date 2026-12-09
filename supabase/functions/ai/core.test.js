@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { AllFailed, makeChain, reflect, unsupportedNumbers } from './core.js'
+import { AllFailed, cleanReadings, makeChain, reflect, unsupportedNumbers } from './core.js'
 
 const ok = (text) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: text } }], candidates: [{ content: { parts: [{ text }] } }] }) })
 const down = { ok: false, status: 503, json: async () => ({}) }
@@ -57,4 +57,13 @@ test('reflection stops at the cap and flags an answer that never passes', async 
   const chain = makeChain({ keys, fetcher: async () => ok('Save 77,777 kWh. {"groundedness":2,"numbers":2,"usefulness":2,"issues":["bad"]}') })
   const r = await reflect(chain, { system: 's', user: 'u', sourceText: 'nothing', cap: 2 })
   assert.equal(r.rounds.length, 2); assert.equal(r.flagged, true)
+})
+
+test('cleanReadings keeps known fields, drops bad rows, gives a stable ref', () => {
+  const good = { date: '2026-03-01', shift: 'A', asset_id: 'FOM-01', job_id: 'MAT-FO', activity_type: 'electricity', quantity: '82.6', unit: 'kWh', output_qty: 346, evil: 'x' }
+  const [row] = cleanReadings([good, { ...good, date: 'yesterday' }, { ...good, quantity: -1 }, { ...good, asset_id: '' }, null])
+  assert.equal(cleanReadings([good, { ...good, date: 'yesterday' }, { ...good, quantity: -1 }, { ...good, asset_id: '' }, null]).length, 1)
+  assert.equal(row.quantity, 82.6); assert.equal(row.evil, undefined); assert.equal(row.output_qty, 346)
+  assert.equal(row.ref, cleanReadings([good])[0].ref); assert.equal(cleanReadings([{ ...good, ref: 'S-1' }])[0].ref, 'S-1')
+  assert.deepEqual(cleanReadings('nope'), []); assert.equal(cleanReadings(Array(500).fill(good)).length, 200)
 })

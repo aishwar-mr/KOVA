@@ -112,3 +112,22 @@ export async function reflect(chain, { system, user, sourceText, cap, threshold 
   }
   return { answer: draft, rounds, flagged: lastMin < threshold || unsupportedNumbers(draft, sourceText).length > 0 }
 }
+
+const FIELDS = ['date', 'shift', 'asset_id', 'job_id', 'activity_type', 'unit', 'source']
+const NUMS = ['quantity', 'output_qty', 'run_hours']
+// Trust boundary for rows sent by the browser: keep known fields only, check types, give each a stable reference.
+export function cleanReadings(rows, max = 200) {
+  if (!Array.isArray(rows)) return []
+  const out = []
+  for (const r of rows.slice(0, max)) {
+    if (!r || typeof r !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(r.date) || !r.asset_id || !r.activity_type) continue
+    const q = Number(r.quantity)
+    if (!Number.isFinite(q) || q < 0) continue
+    const row = { quantity: q }
+    for (const k of FIELDS) if (r[k] !== undefined && r[k] !== null && r[k] !== '') row[k] = String(r[k]).slice(0, 60)
+    for (const k of NUMS.slice(1)) if (Number.isFinite(Number(r[k])) && r[k] !== '' && r[k] !== null && Number(r[k]) >= 0) row[k] = Number(r[k])
+    row.ref = String(r.ref ?? [row.date, row.shift, row.asset_id, row.job_id, row.activity_type, q].join('|')).slice(0, 120)
+    out.push(row)
+  }
+  return out
+}
