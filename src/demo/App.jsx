@@ -45,6 +45,7 @@ export default function App() {
   const [units, setUnits] = useState([])
   const [now, setNow] = useState(Date.now)
   const [toast, setToast] = useState('')
+  const [remote, setRemote] = useState({ approved: [], queue: [] })
 
   useEffect(() => { fetch(new URL('units.csv', DATA_URL)).then((r) => (r.ok ? r.text() : '')).then((t) => setUnits(t ? csvObjects(t) : []), () => {}) }, [])
   const tags = useMemo(() => registry(units, saved.track, now), [units, saved.track, now])
@@ -60,7 +61,17 @@ export default function App() {
   useEffect(() => { loadModel(DATA_URL).then(setModel, (e) => setModel({ error: e.message })) }, [])
   useEffect(() => { if (model && !model.error) loadLca(DATA_URL, model).then(setLca, () => setLca({ error: true })) }, [model])
 
-  const data = useMemo(() => (model && !model.error ? buildData(model, saved) : null), [model, saved])
+  // The database is the shared ledger: approved readings and the approval queue, refreshed on focus and every 20 s.
+  const refresh = () => request({ mode: 'ledger' }).then((r) => setRemote({ approved: r.approved ?? [], queue: (r.queue ?? []).map((e) => ({ ...e, id: `d${e.id}` })) }), () => {})
+  useEffect(() => {
+    if (!saved.role) return
+    refresh()
+    const timer = setInterval(refresh, 20000)
+    addEventListener('focus', refresh)
+    return () => { clearInterval(timer); removeEventListener('focus', refresh) }
+  }, [saved.role, page])
+
+  const data = useMemo(() => (model && !model.error ? buildData(model, saved, remote) : null), [model, saved, remote])
 
   useEffect(() => {
     const onHash = () => { setPage(pageFromHash()); setMenu(false); scrollTo(0, 0) }
@@ -85,10 +96,18 @@ export default function App() {
   const View = FILTERED[current]
   // Approved and imported readings are also saved to the database (admin only; the server checks). Best effort: the demo keeps working offline.
   const save = (rows) => { if (saved.role === 'admin' && rows.length) request({ mode: 'record', rows }).catch(() => setToast('Saved on this device only: the database could not be reached.')) }
-  const resolve = (id, how) => { if (how === 'approved') save(data.pending.filter((e) => e.id === id).map((e) => e.row)); setSaved((s) => ({ ...s, resolved: { ...s.resolved, [id]: how } })) }
+  const reset = async () => {
+    if (saved.role === 'admin') {
+      if (!confirm('Reset the demo? This also clears every entry, approval and import saved in the shared database.')) return
+      await request({ mode: 'reset' }).catch((e) => setToast(e.message))
+    }
+    setSaved((s) => ({ ...s, resolved: {}, added: [], submitted: [], track: [] }))
+    refresh()
+  }
+  const decide = (id, how) => request({ mode: 'decide', id: Number(id.slice(1)), status: how }).then(refresh, (e) => { setToast(e.message); refresh() })
+  const resolve = (id, how) => { if (id.startsWith('d')) return decide(id, how); if (how === 'approved') save(data.pending.filter((e) => e.id === id).map((e) => e.row)); setSaved((s) => ({ ...s, resolved: { ...s.resolved, [id]: how } })) }
   const addRows = (rows) => { save(rows); setSaved((s) => ({ ...s, added: [...data.imported, ...rows] })) }
-  const submit = (row) => setSaved((s) => ({ ...s, submitted: [...s.submitted,
-    { id: `u${Date.now()}`, by: user.short, at: new Date().toLocaleString('sv-SE').slice(0, 16), row }] }))
+  const submit = (row) => request({ mode: 'submit', row }).then(refresh)
   const act = (tag, type, extra) => {
     const at = extra?.at ?? Date.now()
     const events = record(saved.track, tag, type, at, extra && { lat: extra.lat, lng: extra.lng })
@@ -127,7 +146,7 @@ export default function App() {
             <span className="avatar" aria-hidden="true">{user.initials}</span>
             <div><b>{user.name}</b><small>{user.title}</small></div>
           </div>
-          <button className="nav-item" onClick={() => setSaved((s) => ({ ...s, resolved: {}, added: [], submitted: [], track: [] }))}>Reset demo data</button>
+          <button className="nav-item" onClick={reset}>Reset demo data</button>
           <button className="nav-item" onClick={leave}>Sign out</button>
         </div>
       </aside>

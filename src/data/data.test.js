@@ -78,17 +78,25 @@ test('summary maths', () => {
   assert.equal(tiny.delta, null)
 })
 
-test('submitted entries count only once approved', () => {
-  const saved = (extra) => ({ role: 'admin', resolved: {}, added: [], submitted: [{ id: 'u1', by: 'x', at: '', row: check({}).rows[0] }], ...extra })
+test('database entries count only once approved, and show in any browser', () => {
+  const saved = (extra) => ({ role: 'admin', resolved: {}, added: [], submitted: [], ...extra })
+  const row = check({}).rows[0]
+  const entry = (status) => ({ id: 'd1', by: 'op', at: '', row, status })
+  const remote = (status, approved = []) => ({ approved, queue: [entry(status)] })
   const base = model.readings.length
-  const waiting = buildData(model, saved())
+  const waiting = buildData(model, saved(), remote('pending'))
   assert.equal(waiting.rows.length, base)
   assert.equal(waiting.pending.length, 5)
-  assert.equal(buildData(model, saved({ resolved: { u1: 'approved' } })).rows.length, base + 1)
+  // approved in the database: counted once, even though it is in both the queue and the approved list
+  const done = buildData(model, saved(), remote('approved', [row]))
+  assert.equal(done.rows.length, base + 1); assert.equal(done.pending.length, 4); assert.equal(done.entries.at(-1).status, 'approved')
   // a pending entry holds its slot; a rejected one frees it
-  assert.equal(buildData(model, saved({ added: [check({}).rows[0]] })).imported.length, 0)
-  assert.equal(buildData(model, saved({ added: [check({}).rows[0]], resolved: { u1: 'rejected' } })).imported.length, 1)
-  assert.equal(buildData(model, saved({ submitted: [null, { id: '1', row: {} }, { id: 'u2', row: { date: 'x' } }] })).pending.length, 4)
+  assert.equal(buildData(model, saved({ added: [row] }), remote('pending')).imported.length, 0)
+  assert.equal(buildData(model, saved({ added: [row] }), remote('rejected')).imported.length, 1)
+  // a row already imported locally is not counted twice when the database also holds it
+  const both = buildData(model, saved({ added: [{ ...row, ref: 'IMP-1' }] }), { approved: [{ ...row, ref: 'IMP-1' }], queue: [] })
+  assert.equal(both.rows.length, base + 1)
+  assert.equal(buildData(model, saved()).rows.length, base) // no database: shipped data only
 })
 
 test('live estimate', () => {

@@ -60,6 +60,7 @@ for (const width of [1280, 360]) {
   const ROLES = { 'joe@kova.com': 'admin', 'mf@kova.com': 'manufacturer', 'op@kova.com': 'operator' }
   let aiDown = false
   const aiCalls = []
+  const db = { approved: [], queue: [] } // stands in for the shared database, so entries cross "browsers"
   await page.route('**/auth/v1/token*', async (route) => {
     const { email, password } = route.request().postDataJSON()
     if (!ROLES[email] || password !== 'secret') return route.fulfill({ status: 400, json: { error: 'invalid_grant' } })
@@ -69,11 +70,22 @@ for (const width of [1280, 360]) {
   await page.route('**/functions/v1/ai', async (route) => {
     const body = route.request().postDataJSON()
     aiCalls.push({ auth: route.request().headers().authorization, mode: body.mode })
-    if (body.mode === 'record') return route.fulfill({ json: { saved: body.rows.length } })
+    const email = route.request().headers().authorization?.replace('Bearer tok:', '')
+    const who = email?.split('@')[0]
+    if (body.mode === 'record') { for (const r of body.rows) db.approved.push(r); return route.fulfill({ json: { saved: body.rows.length } }) }
+    if (body.mode === 'submit') {
+      if (db.queue.some((e) => e.row.ref === (body.row.ref || `${body.row.date}|${body.row.asset_id}`) && e.status !== 'rejected')) return route.fulfill({ status: 409, json: { error: 'This reading was already submitted.' } })
+      db.queue.push({ id: db.queue.length + 1, by: who, at: '2026-12-09 12:00', row: { ...body.row, ref: body.row.ref || `${body.row.date}|${body.row.asset_id}` }, status: 'pending' })
+      return route.fulfill({ json: { saved: 1 } })
+    }
+    if (body.mode === 'ledger') return route.fulfill({ json: { approved: [...db.approved, ...db.queue.filter((e) => e.status === 'approved').map((e) => e.row)], queue: ROLES[email] === 'manufacturer' ? [] : db.queue.filter((e) => ROLES[email] === 'admin' || e.by === who) } })
+    if (body.mode === 'reset') { db.approved.length = 0; db.queue.length = 0; return route.fulfill({ json: { reset: true } }) }
+    if (body.mode === 'decide') { const e = db.queue.find((x) => x.id === body.id && x.status === 'pending'); if (!e) return route.fulfill({ status: 409, json: { error: 'Already decided' } }); e.status = body.status; return route.fulfill({ json: { decided: e.id } }) }
     if (aiDown) return route.fulfill({ status: 503, json: { error: 'all_models_failed' } })
     const sources = [{ id: 'bee-compressor-leak', publisher: 'BEE', source_title: 'Checklist', year: 'n.d.', locator: 'Compressed air', url: 'https://example.org/bee' }]
     route.fulfill({ json: { answer: body.mode === 'ask' ? 'Check the stitching line first [S1].' : 'Overview of the month. 1. Fix the oven [S1].', sources, cached: false, rounds: 2, flagged: false, models: ['groq', 'gemini'] } })
   })
+  page.on('dialog', (d) => d.accept())
   const as = async (email, password = 'secret') => {
     const out = page.getByRole('button', { name: 'Sign out', includeHidden: true })
     if (await out.count()) { if (!(await out.isVisible())) await menu(); await out.click() }
@@ -328,6 +340,7 @@ for (const width of [1280, 360]) {
     await menu()
     await page.getByRole('button', { name: 'Reset demo data' }).click()
     if (width < 820) await menu()
+    for (let i = 0; i < 30 && (await rows()) !== 4; i++) await page.waitForTimeout(100) // reset also clears the shared database first
     expect((await total()) === start && (await rows()) === 4, 'reset failed')
 
     await as('op@kova.com')
@@ -352,9 +365,14 @@ for (const width of [1280, 360]) {
     expect((await page.locator('.state.pending').count()) >= 1, 'submission not listed')
     await go('Shift overview')
     expect((await total()) === start, 'unapproved entry changed the total')
+    // Cross-browser: the admin signs in on a "different browser" (no saved state), and still sees the operator's entry from the database.
+    await page.evaluate(() => { localStorage.removeItem('karbon-demo'); localStorage.removeItem('kova-auth') })
+    await page.reload({ waitUntil: 'networkidle' })
     await as('joe@kova.com')
     await go('Approvals')
-    await page.reload({ waitUntil: 'networkidle' })
+    await page.getByTestId('pending').waitFor()
+    for (let i = 0; i < 30 && (await page.getByTestId('pending').textContent()) !== '5'; i++) await page.waitForTimeout(100)
+    expect((await page.getByTestId('pending').textContent()) === '5', 'operator entry not visible to the admin from another browser')
     const waiting = async () => Number(await page.getByTestId('pending').textContent())
     await page.getByTestId('pending').waitFor()
     expect((await waiting()) === 5, `expected 5 pending, got ${await waiting()}`)

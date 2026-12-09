@@ -32,16 +32,17 @@ export default function ManualEntry({ role, data, model, submit }) {
     e.preventDefault()
     setTried(true)
     if (!row) return
-    submit(row)
-    setForm({ ...form, quantity: '', output_qty: '', run_hours: '', ref: '' })
-    setTried(false)
-    setStatus('Submitted for approval.')
+    submit(row).then(() => {
+      setForm({ ...form, quantity: '', output_qty: '', run_hours: '', ref: '' })
+      setTried(false)
+      setStatus('Submitted for approval.')
+    }, (err) => setStatus(err.message))
   }
   const field = (key, label, props) => <label>{label}<input value={form[key]} onChange={set(key)} {...props} /></label>
   const select = (key, label, options) => (
     <label>{label}<select value={form[key]} onChange={set(key)}>{options.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
   )
-  const mine = data.entries.filter((e) => e.by === USERS[role].short).reverse()
+  const mine = data.entries.filter((e) => e.by === USERS[role].short || e.id.startsWith('d')).reverse() // database entries are already limited to this account
 
   return (
     <>

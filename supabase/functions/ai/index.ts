@@ -75,6 +75,41 @@ Deno.serve(async (req) => {
     return error ? reply({ error: 'Could not save' }, 500) : reply({ saved: rows.length })
   }
 
+  if (body.mode === 'submit') { // operator or admin sends one entry for approval
+    if (profile.role !== 'operator' && profile.role !== 'admin') return reply({ error: 'Not allowed' }, 403)
+    const [row] = cleanReadings([body.row])
+    if (!row) return reply({ error: 'The reading is not valid' }, 400)
+    const { data: ex } = await db.from('submissions').select('id,status').eq('kind', 'reading').eq('ref', row.ref).maybeSingle()
+    if (ex && ex.status !== 'rejected') return reply({ error: 'This reading was already submitted.' }, 409) // a rejected entry frees its slot
+    const rec = { kind: 'reading', ref: row.ref, payload: row, status: 'pending', created_by: u.user.id, submitted_by: (u.user.email ?? '').split('@')[0] }
+    const { error } = ex ? await db.from('submissions').update(rec).eq('id', ex.id) : await db.from('submissions').insert(rec)
+    return error ? reply({ error: 'Could not save' }, 500) : reply({ saved: 1 })
+  }
+
+  if (body.mode === 'ledger') { // approved readings for everyone; the approval queue for admin; an operator's own entries
+    const { data: approved } = await db.from('submissions').select('payload').eq('kind', 'reading').eq('status', 'approved').order('id').limit(2000)
+    let queue: any[] = []
+    if (profile.role !== 'manufacturer') {
+      let q = db.from('submissions').select('id,payload,status,submitted_by,created_at').eq('kind', 'reading').not('submitted_by', 'is', null).order('id', { ascending: false }).limit(200)
+      if (profile.role === 'operator') q = q.eq('created_by', u.user.id)
+      queue = (await q).data ?? []
+    }
+    return reply({ approved: (approved ?? []).map((r: any) => r.payload), queue: queue.map((e) => ({ id: e.id, by: e.submitted_by, at: String(e.created_at).slice(0, 16).replace('T', ' '), row: e.payload, status: e.status })) })
+  }
+
+  if (body.mode === 'reset') { // shortcut: demo only, wipes every saved reading; remove this mode before real plant data goes in
+    if (profile.role !== 'admin') return reply({ error: 'Admin only' }, 403)
+    const { error } = await db.from('submissions').delete().eq('kind', 'reading')
+    return error ? reply({ error: 'Could not reset' }, 500) : reply({ reset: true })
+  }
+
+  if (body.mode === 'decide') {
+    if (profile.role !== 'admin') return reply({ error: 'Admin only' }, 403)
+    if (!Number.isInteger(body.id) || !['approved', 'rejected'].includes(body.status)) return reply({ error: 'Bad request' }, 400)
+    const { data: done } = await db.from('submissions').update({ status: body.status }).eq('id', body.id).eq('status', 'pending').select('id')
+    return done?.length ? reply({ decided: body.id }) : reply({ error: 'Already decided or not found' }, 409)
+  }
+
   if (body.mode !== 'summary' && body.mode !== 'ask') return reply({ error: 'Unknown mode' }, 400)
   if (profile.role === 'operator') return reply({ error: 'Not available for operators' }, 403)
   const factsText = JSON.stringify(body.facts ?? null)
