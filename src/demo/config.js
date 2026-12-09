@@ -11,8 +11,8 @@ export const USERS = {
 export const NAV = {
   admin: [
     ['Operate', [['dashboard', 'Dashboard'], ['input', 'Data input'], ['approvals', 'Approvals'], ['tracking', 'Tracking'], ['passport', 'Passport']]],
-    ['Analyse', [['analytics', 'Analytics'], ['esg', 'ESG · Scopes'], ['machines', 'Machine footprint'], ['process', 'Process view'], ['audit', 'Energy audit'], ['lca', 'Product LCA']]],
+    ['Analyse', [['analytics', 'Analytics'], ['esg', 'ESG · Scopes'], ['machines', 'Machine footprint'], ['process', 'Process view'], ['audit', 'Energy audit'], ['lca', 'Product LCA'], ['ai', 'AI feedback']]],
   ],
-  manufacturer: [['Manufacturing', [['process', 'Process view'], ['lca', 'Product LCA'], ['audit', 'Energy audit'], ['passport', 'Passport']]]],
+  manufacturer: [['Manufacturing', [['process', 'Process view'], ['lca', 'Product LCA'], ['audit', 'Energy audit'], ['ai', 'AI feedback'], ['passport', 'Passport']]]],
   operator: [['My shift', [['dashboard', 'Shift overview'], ['input', 'Enter data'], ['machines', 'My machines']]]],
 }

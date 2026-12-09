@@ -153,6 +153,18 @@ for (const width of [1280, 360]) {
     expect(!(await page.locator('.rail').isVisible()) && (await page.locator('.print-head').isVisible()), 'print layout')
     await page.emulateMedia({ media: 'screen' })
 
+    // AI feedback: findings need no key; a mocked provider answers; the key is sent as a header only.
+    await page.route('https://api.groq.com/**', (route) => route.fulfill({ json: { choices: [{ message: { content: 'Look at the stitching line first.' } }] } }))
+    await go('AI feedback')
+    await page.getByTestId('ai-findings').waitFor()
+    await page.getByLabel('Provider').selectOption('groq')
+    await page.getByLabel('Your API key').fill('test-key')
+    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    await page.getByTestId('ai-answer').waitFor({ timeout: 5000 })
+    expect((await page.getByTestId('ai-answer').textContent()).includes('stitching'), 'no AI answer')
+    await fits('ai')
+    await shot('ai')
+
     // Tracking: movement wakes a tag, a second report raises an alert, withdrawing consent deletes history.
     await go('Tracking')
     await page.locator('.map .leaflet-interactive').first().waitFor({ timeout: 5000 })

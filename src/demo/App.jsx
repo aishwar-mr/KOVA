@@ -9,6 +9,7 @@ import Machines from './Machines.jsx'
 import Lca from './Lca.jsx'
 import Process from './Process.jsx'
 import Audit from './Audit.jsx'
+import Ai from './Ai.jsx'
 import { loadLca } from '../lca/loadLca.js'
 import { NAV, PERIODS, SHIFTS, USERS } from './config.js'
 import { buildData, emptyFilters, parseState } from './logic.js'
@@ -19,7 +20,7 @@ import { alerts, record, registry } from '../track/track.js'
 import { csvObjects } from '../data/parse.js'
 
 const KEY = 'karbon-demo'
-const FILTERED = { analytics: Analytics, esg: Esg, machines: Machines, audit: Audit }
+const FILTERED = { analytics: Analytics, esg: Esg, machines: Machines, audit: Audit, ai: Ai }
 const load = () => {
   try { return parseState(localStorage.getItem(KEY)) } catch { return parseState(null) }
 }
