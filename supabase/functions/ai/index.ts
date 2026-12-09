@@ -1,7 +1,7 @@
 // KOVA AI function: summary and ask, with retrieval, three-provider fallback and reflection review.
 // Secrets (GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY) are Supabase secrets. Deploy with --no-verify-jwt: the session is checked below.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { AllFailed, ASK_SYSTEM, cleanReadings, context, DEFAULT_MODELS, makeChain, reflect, SUMMARY_SYSTEM } from './core.js'
+import { ALLOWED, AllFailed, ASK_SYSTEM, cleanReadings, context, DEFAULT_MODELS, makeChain, reflect, SUMMARY_SYSTEM } from './core.js'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 const keys = { groq: Deno.env.get('GROQ_API_KEY'), gemini: Deno.env.get('GEMINI_API_KEY'), openrouter: Deno.env.get('OPENROUTER_API_KEY') }
@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   try { body = await req.json() } catch { return reply({ error: 'Bad request' }, 400) }
 
   if (body.mode === 'ingest') { // admin loads knowledge passages; embeddings are made here
-    if (profile.role !== 'admin') return reply({ error: 'Admin only' }, 403)
+    if (!ALLOWED.ingest.includes(profile.role)) return reply({ error: 'Admin only' }, 403)
     const list = Array.isArray(body.passages) ? body.passages.slice(0, 200) : []
     let done = 0
     for (const p of list) {
@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
   }
 
   if (body.mode === 'record') { // approved readings are saved for the knowledge of the AI; admin only
-    if (profile.role !== 'admin') return reply({ error: 'Admin only' }, 403)
+    if (!ALLOWED.record.includes(profile.role)) return reply({ error: 'Admin only' }, 403)
     const rows = cleanReadings(body.rows)
     if (!rows.length) return reply({ error: 'No valid rows' }, 400)
     const { error } = await db.from('submissions').upsert(rows.map((r) => ({ kind: 'reading', ref: r.ref, payload: r, created_by: u.user.id })), { onConflict: 'kind,ref' })
@@ -77,17 +77,19 @@ Deno.serve(async (req) => {
   }
 
   if (body.mode === 'submit') { // operator or admin sends one entry for approval
-    if (profile.role !== 'operator' && profile.role !== 'admin') return reply({ error: 'Not allowed' }, 403)
+    if (!ALLOWED.submit.includes(profile.role)) return reply({ error: 'Not allowed' }, 403)
     const [row] = cleanReadings([body.row])
     if (!row) return reply({ error: 'The reading is not valid' }, 400)
     const { data: ex } = await db.from('submissions').select('id,status').eq('kind', 'reading').eq('ref', row.ref).maybeSingle()
     if (ex && ex.status !== 'rejected') return reply({ error: 'This reading was already submitted.' }, 409) // a rejected entry frees its slot
     const rec = { kind: 'reading', ref: row.ref, payload: row, status: 'pending', created_by: u.user.id, submitted_by: (u.user.email ?? '').split('@')[0] }
     const { error } = ex ? await db.from('submissions').update(rec).eq('id', ex.id) : await db.from('submissions').insert(rec)
-    return error ? reply({ error: 'Could not save' }, 500) : reply({ saved: 1 })
+    if (error) return error.code === '23505' ? reply({ error: 'This reading was already submitted.' }, 409) : reply({ error: 'Could not save' }, 500) // lost the pre-check race on the unique (kind, ref) index
+    return reply({ saved: 1 })
   }
 
   if (body.mode === 'ledger') { // approved readings for everyone; the approval queue for admin; an operator's own entries
+    if (!ALLOWED.ledger.includes(profile.role)) return reply({ error: 'Not allowed' }, 403)
     const { data: approved } = await db.from('submissions').select('payload').eq('kind', 'reading').eq('status', 'approved').order('id').limit(2000)
     let queue: any[] = []
     if (profile.role !== 'manufacturer') {
@@ -99,20 +101,20 @@ Deno.serve(async (req) => {
   }
 
   if (body.mode === 'reset') { // shortcut: demo only, wipes every saved reading; remove this mode before real plant data goes in
-    if (profile.role !== 'admin') return reply({ error: 'Admin only' }, 403)
+    if (!ALLOWED.reset.includes(profile.role)) return reply({ error: 'Admin only' }, 403)
     const { error } = await db.from('submissions').delete().eq('kind', 'reading')
     return error ? reply({ error: 'Could not reset' }, 500) : reply({ reset: true })
   }
 
   if (body.mode === 'decide') {
-    if (profile.role !== 'admin') return reply({ error: 'Admin only' }, 403)
+    if (!ALLOWED.decide.includes(profile.role)) return reply({ error: 'Admin only' }, 403)
     if (!Number.isInteger(body.id) || !['approved', 'rejected'].includes(body.status)) return reply({ error: 'Bad request' }, 400)
     const { data: done } = await db.from('submissions').update({ status: body.status }).eq('id', body.id).eq('status', 'pending').select('id')
     return done?.length ? reply({ decided: body.id }) : reply({ error: 'Already decided or not found' }, 409)
   }
 
   if (body.mode !== 'summary' && body.mode !== 'ask') return reply({ error: 'Unknown mode' }, 400)
-  if (profile.role === 'operator') return reply({ error: 'Not available for operators' }, 403)
+  if (!ALLOWED[body.mode].includes(profile.role)) return reply({ error: 'Not available for operators' }, 403)
   const factsText = JSON.stringify(body.facts ?? null)
   if (!body.facts || factsText.length > 20000) return reply({ error: 'Figures missing or too large' }, 400)
   const question = String(body.question ?? '').trim().slice(0, 500)

@@ -12,6 +12,9 @@ const SKIP_MS = 60000
 
 export class AllFailed extends Error {}
 
+// Which roles may call each mode. Mirrors the checks in index.ts; ledger is readable by all three roles.
+export const ALLOWED = { record: ['admin'], submit: ['operator', 'admin'], ledger: ['admin', 'manufacturer', 'operator'], decide: ['admin'], reset: ['admin'], ingest: ['admin'], summary: ['admin', 'manufacturer'], ask: ['admin', 'manufacturer'] }
+
 const URLS = { groq: 'https://api.groq.com/openai/v1/chat/completions', openrouter: 'https://openrouter.ai/api/v1/chat/completions' }
 
 // One model call. messages: [{role:'system'|'user', content}]. Returns text; throws on any failure.
@@ -30,16 +33,20 @@ export async function callProvider(name, key, model, messages, fetcher = fetch) 
       body: JSON.stringify({ model, messages }),
     })
   }
-  if (!res.ok) throw new Error(`${name} returned ${res.status}`)
+  if (!res.ok) { const e = new Error(`${name} returned ${res.status}`); e.status = res.status; throw e }
   const j = await res.json()
   const text = name === 'gemini' ? j.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') : j.choices?.[0]?.message?.content
   if (!text) throw new Error(`${name} returned no text`)
   return text
 }
 
+// Circuit-breaker state, module-level so it survives across requests on a warm isolate.
+export const breaker = {}
+
 // Chain of providers with retry-once and a circuit breaker. keys/models: {groq, gemini, openrouter}.
 export function makeChain({ keys, models = DEFAULT_MODELS, fetcher = fetch, now = Date.now, order = ORDER }) {
-  const state = Object.fromEntries(order.map((n) => [n, { fails: 0, until: 0 }]))
+  const state = breaker
+  for (const n of order) if (!state[n]) state[n] = { fails: 0, until: 0 }
   const trail = []
   const available = () => order.filter((n) => keys[n] && state[n].until <= now())
   // exclude: a provider to avoid (the critic should differ from the writer) when another is available
@@ -56,6 +63,7 @@ export function makeChain({ keys, models = DEFAULT_MODELS, fetcher = fetch, now 
           return { text, provider: name }
         } catch (e) {
           trail.push({ provider: name, ok: false, ms: now() - t0, error: String(e.message ?? e).slice(0, 120) })
+          if (e.status && e.status < 500 && e.status !== 429) break // 4xx is permanent: go to the next provider (a timeout has no status, so it stays retryable)
         }
       }
       if (++state[name].fails >= 1) state[name].until = now() + SKIP_MS // both tries failed
@@ -95,12 +103,14 @@ const parseScores = (t) => {
 }
 
 // Write, then review with a different model, then revise. Stops at min score >= 4 with clean numbers, or at the cap.
-export async function reflect(chain, { system, user, sourceText, cap, threshold = 4 }) {
+export async function reflect(chain, { system, user, sourceText, cap, threshold = 4, deadlineMs = 100000 }) {
+  const start = Date.now()
   let { text: draft, provider: writer } = await chain.call([{ role: 'system', content: system }, { role: 'user', content: user }])
   draft = normalizeCitations(draft)
   const rounds = []
   let lastMin = 0
   for (let r = 0; r < cap; r++) {
+    if (Date.now() - start > deadlineMs) return { answer: draft, rounds, flagged: true } // out of time: return the best draft so far
     const bad = unsupportedNumbers(draft, sourceText)
     let scores = null
     try {

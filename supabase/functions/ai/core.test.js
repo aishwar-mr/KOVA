@@ -1,6 +1,9 @@
-import test from 'node:test'
+import test, { beforeEach } from 'node:test'
 import assert from 'node:assert/strict'
-import { AllFailed, cleanReadings, normalizeCitations, makeChain, reflect, unsupportedNumbers } from './core.js'
+import { ALLOWED, AllFailed, breaker, cleanReadings, normalizeCitations, makeChain, reflect, unsupportedNumbers } from './core.js'
+
+// The circuit breaker is module-level (persists across requests); reset it so each test starts clean.
+beforeEach(() => { for (const k of Object.keys(breaker)) delete breaker[k] })
 
 const ok = (text) => ({ ok: true, status: 200, json: async () => ({ choices: [{ message: { content: text } }], candidates: [{ content: { parts: [{ text }] } }] }) })
 const down = { ok: false, status: 503, json: async () => ({}) }
@@ -57,6 +60,13 @@ test('reflection stops at the cap and flags an answer that never passes', async 
   const chain = makeChain({ keys, fetcher: async () => ok('Save 77,777 kWh. {"groundedness":2,"numbers":2,"usefulness":2,"issues":["bad"]}') })
   const r = await reflect(chain, { system: 's', user: 'u', sourceText: 'nothing', cap: 2 })
   assert.equal(r.rounds.length, 2); assert.equal(r.flagged, true)
+})
+
+test('ALLOWED lists the expected roles for every mode', () => {
+  assert.deepEqual(ALLOWED, {
+    record: ['admin'], submit: ['operator', 'admin'], ledger: ['admin', 'manufacturer', 'operator'],
+    decide: ['admin'], reset: ['admin'], ingest: ['admin'], summary: ['admin', 'manufacturer'], ask: ['admin', 'manufacturer'],
+  })
 })
 
 test('cleanReadings keeps known fields, drops bad rows, gives a stable ref', () => {
