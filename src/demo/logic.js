@@ -145,7 +145,13 @@ export function breakdown(rows, model, filters) {
 // The ledger is the shipped readings plus approved entries plus imports. Rejected entries free their slot.
 // remote = what the database holds: approved readings from any browser, and the approval queue (ids start with "d").
 export function buildData(model, saved, remote = { approved: [], queue: [] }) {
-  const held = [...model.readings, ...remote.approved, ...remote.queue.filter((e) => e.status !== 'rejected').map((e) => e.row)]
+  // The database is untrusted: anyone signed in can POST a row straight to the API, skipping the page's checks.
+  // Validate every remote row here, or one unknown activity_type crashes summary() on every dashboard.
+  const remoteApproved = validate(remote.approved, model).rows
+  const remoteQueue = remote.queue
+    .map((e) => ({ ...e, row: validate([e.row], model).rows[0] }))
+    .filter((e) => e.row)
+  const held = [...model.readings, ...remoteApproved, ...remoteQueue.filter((e) => e.status !== 'rejected').map((e) => e.row)]
   const entries = []
   for (const entry of model.pending) {
     const status = saved.resolved[entry.id] ?? 'pending'
@@ -155,11 +161,11 @@ export function buildData(model, saved, remote = { approved: [], queue: [] }) {
     held.push(row)
     entries.push({ ...entry, row, status })
   }
-  entries.push(...remote.queue) // the server already validated these
+  entries.push(...remoteQueue)
   const imported = validate(saved.added, { ...model, existing: held }).rows
   const approved = entries.filter((e) => e.status === 'approved' && !e.id.startsWith?.('d')).map((e) => e.row)
   const seen = new Set([...model.readings, ...approved, ...imported].map((r) => r.ref).filter(Boolean))
-  const rows = [...model.readings, ...approved, ...imported, ...remote.approved.filter((r) => !seen.has(r.ref))]
+  const rows = [...model.readings, ...approved, ...imported, ...remoteApproved.filter((r) => !seen.has(r.ref))]
   const pending = entries.filter((e) => e.status === 'pending')
   return { rows, imported, entries, pending, taken: [...rows, ...pending.map((e) => e.row)] }
 }

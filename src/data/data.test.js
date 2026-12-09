@@ -97,6 +97,12 @@ test('database entries count only once approved, and show in any browser', () =>
   const both = buildData(model, saved({ added: [{ ...row, ref: 'IMP-1' }] }), { approved: [{ ...row, ref: 'IMP-1' }], queue: [] })
   assert.equal(both.rows.length, base + 1)
   assert.equal(buildData(model, saved()).rows.length, base) // no database: shipped data only
+  // the database is untrusted: an invalid approved row (unknown activity type) is dropped, not fed to the dashboard
+  const bad = { date: '2026-03-30', asset_id: 'XX-99', activity_type: 'nonsense', quantity: 5, ref: 'BAD-1' }
+  const dirty = buildData(model, saved(), { approved: [bad], queue: [{ id: 'd9', by: 'op', at: '', row: bad, status: 'pending' }] })
+  assert.equal(dirty.rows.length, base)
+  assert.equal(dirty.pending.length, 4) // the bad queued row is dropped too
+  assert.doesNotThrow(() => summary(dirty.rows, model, emptyFilters))
 })
 
 test('live estimate', () => {
