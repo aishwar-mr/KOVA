@@ -142,7 +142,7 @@ export default function App() {
         <main className="content">
           {failure && <p className="problem" role="alert">{failure}</p>}
           {current === 'dashboard'
-            ? <Dashboard data={data} model={model} filters={filters} role={saved.role} resolve={resolve} />
+            ? <Dashboard data={data} model={model} filters={filters} role={saved.role} resolve={resolve} lca={lca} />
             : current === 'input'
             ? <DataInput key={saved.role} role={saved.role} data={data} model={model} addRows={addRows} submit={submit} base={DATA_URL} />
             : current === 'approvals'

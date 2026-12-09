@@ -39,13 +39,13 @@ createRoot(document.getElementById('root')).render(
           <p className="note">March 2026, synthetic sample data from a fictitious mattress plant.</p>
           <div className="panel dark">
             <div>
-              <p className="note">Net carbon footprint</p>
-              <p className="big">290.1 <small>tCO₂e</small></p>
+              <p className="note">Factory footprint, Scope 1 + 2</p>
+              <p className="big">38.2 <small>tCO₂e</small></p>
               <dl className="scopes">
                 <div><dt><i style={{ background: 'var(--rust)' }}></i>Scope 1</dt><dd>13.4</dd></div>
                 <div><dt><i style={{ background: 'var(--amber)' }}></i>Scope 2</dt><dd>24.8</dd></div>
-                <div><dt><i style={{ background: 'var(--teal)' }}></i>Scope 3</dt><dd>251.9</dd></div>
               </dl>
+              <p className="note">Scope 3 estimate, not included: 251.9 tCO₂e</p>
             </div>
             <table>
               <caption>Top emitters</caption>

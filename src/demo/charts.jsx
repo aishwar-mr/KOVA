@@ -31,6 +31,6 @@ export const stacked = (horizontal) => ({
 export const scopeSets = (values) => SCOPE_COLORS.map((color, i) => ({ label: `Scope ${i + 1}`, data: values.map((v) => Number(v[i].toFixed(2))), backgroundColor: color }))
 
 export function Trend({ trend }) {
-  const config = useMemo(() => ({ type: 'bar', data: { labels: trend.map((t) => month(t.month)), datasets: scopeSets(trend.map((t) => t.scopes)) }, options: stacked() }), [trend])
-  return <Plot config={config} label={`Monthly emissions by scope: ${trend.map((t) => `${month(t.month)} ${n0(t.scopes.reduce((a, b) => a + b))} tonnes`).join(', ')}`} />
+  const config = useMemo(() => ({ type: 'bar', data: { labels: trend.map((t) => month(t.month)), datasets: scopeSets(trend.map((t) => t.scopes)).slice(0, 2) }, options: stacked() }), [trend])
+  return <Plot config={config} label={`Monthly Scope 1 and 2 emissions: ${trend.map((t) => `${month(t.month)} ${n0(t.scopes[0] + t.scopes[1])} tonnes`).join(', ')}`} />
 }

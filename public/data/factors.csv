@@ -1,16 +1,16 @@
-activity_type,label,unit,scope,kgco2e_per_unit,version,status,source
-electricity,"Purchased electricity",kWh,2,0.675,CEA-v22.0,sourced,"India: CEA CO2 Baseline Database v22.0 (FY 2025-26 weighted average)"
-png,"Piped natural gas",SCM,1,2.02,IPCC-2006,secondary,"International stand-in: IPCC 2006 default at 36 MJ per m3 (via third-party table)"
-diesel,"Diesel (backup generator)",L,1,2.651,BEE-CCTS,secondary,"India: BEE 74.1 tCO2 per TJ (CO2 only) with IPCC 43 GJ per t and assumed 0.832 kg per L"
-lpg,"LPG (forklifts)",kg,1,2.93936,DESNZ-2026,secondary,"International stand-in: UK DESNZ LPG (via third-party table; check workbook)"
-water,"Water supply",kL,3,0.1913,DESNZ-2025,secondary,"International stand-in: UK DESNZ water supply (via Climatiq listing)"
-pu_foam,"PU foam",kg,3,3.75,EUROPUR-2025,secondary,"International stand-in: Midpoint of 2.5-5.0 quoted by EUROPUR"
-steel_wire,"Spring steel wire",kg,3,2.3,EUROPUR-2025,secondary,"International stand-in: Midpoint of 1.25-3.35 quoted by EUROPUR"
-polyester_fibre,"Polyester fibre and felt",kg,3,3.12,ecoinvent-3.11,secondary,"International stand-in: Virgin polyester fibre (via third-party calculator)"
-ticking,"Ticking fabric (dyed, finished)",kg,3,6,placeholder-1,placeholder,"Not sourced: replace with supplier figure"
-coir,"Rubberised coir sheet",kg,3,1.2,placeholder-1,placeholder,"Not sourced: replace with supplier figure"
-nonwoven,"Polypropylene nonwoven",kg,3,3,placeholder-1,placeholder,"Not sourced: replace"
-adhesive,"Water-based adhesive",kg,3,2.5,placeholder-1,placeholder,"Not sourced: replace"
-ldpe,"LDPE packaging film",kg,3,2.5,placeholder-1,placeholder,"Not sourced: replace"
-freight_road,"Inbound road freight",tkm,3,0.1,placeholder-1,placeholder,"Not sourced: replace"
-commute,"Employee commute",pkm,3,0.1,placeholder-1,placeholder,"Not sourced: replace"
+activity_type,label,unit,scope,kgco2e_per_unit,version,status,source,kwh_per_unit
+electricity,"Purchased electricity",kWh,2,0.675,CEA-v22.0,sourced,"India: CEA CO2 Baseline Database v22.0 (FY 2025-26 weighted average)",1
+png,"Piped natural gas",SCM,1,2.02,IPCC-2006,secondary,"International stand-in: IPCC 2006 default at 36 MJ per m3 (via third-party table)",10
+diesel,"Diesel (backup generator)",L,1,2.651,BEE-CCTS,secondary,"India: BEE 74.1 tCO2 per TJ (CO2 only) with IPCC 43 GJ per t and assumed 0.832 kg per L",9.94
+lpg,"LPG (forklifts)",kg,1,2.93936,DESNZ-2026,secondary,"International stand-in: UK DESNZ LPG (via third-party table; check workbook)",13.14
+water,"Water supply",kL,3,0.1913,DESNZ-2025,secondary,"International stand-in: UK DESNZ water supply (via Climatiq listing)",
+pu_foam,"PU foam",kg,3,3.75,EUROPUR-2025,secondary,"International stand-in: Midpoint of 2.5-5.0 quoted by EUROPUR",
+steel_wire,"Spring steel wire",kg,3,2.3,EUROPUR-2025,secondary,"International stand-in: Midpoint of 1.25-3.35 quoted by EUROPUR",
+polyester_fibre,"Polyester fibre and felt",kg,3,3.12,ecoinvent-3.11,secondary,"International stand-in: Virgin polyester fibre (via third-party calculator)",
+ticking,"Ticking fabric (dyed, finished)",kg,3,6,placeholder-1,placeholder,"Not sourced: replace with supplier figure",
+coir,"Rubberised coir sheet",kg,3,1.2,placeholder-1,placeholder,"Not sourced: replace with supplier figure",
+nonwoven,"Polypropylene nonwoven",kg,3,3,placeholder-1,placeholder,"Not sourced: replace",
+adhesive,"Water-based adhesive",kg,3,2.5,placeholder-1,placeholder,"Not sourced: replace",
+ldpe,"LDPE packaging film",kg,3,2.5,placeholder-1,placeholder,"Not sourced: replace",
+freight_road,"Inbound road freight",tkm,3,0.1,placeholder-1,placeholder,"Not sourced: replace",
+commute,"Employee commute",pkm,3,0.1,placeholder-1,placeholder,"Not sourced: replace",

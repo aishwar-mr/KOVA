@@ -105,6 +105,9 @@ const factors = [
   ['freight_road', 'Inbound road freight', 'tkm', 3, 0.1, 'placeholder-1', 'placeholder', 'Not sourced: replace'],
   ['commute', 'Employee commute', 'pkm', 3, 0.1, 'placeholder-1', 'placeholder', 'Not sourced: replace'],
 ].map(([activity_type, label, unit, scope, kgco2e_per_unit, version, status, source]) => ({ activity_type, label, unit, scope, kgco2e_per_unit, version, status, source }))
+// Energy content per unit, so fuels can be compared in kWh: electricity 1; gas 36 MJ per SCM; diesel 43 GJ/t at 0.832 kg/L; LPG 47.3 MJ/kg (IPCC 2006 net calorific values).
+const kwh = { electricity: 1, png: 10, diesel: 9.94, lpg: 13.14 }
+for (const f of factors) f.kwh_per_unit = kwh[f.activity_type] ?? ''
 const unitOf = Object.fromEntries(factors.map((f) => [f.activity_type, f.unit]))
 const plantMonthly = { lpg: 320, diesel: 900, water: 620, freight_road: 62000, commute: 90000 }
 
@@ -183,7 +186,7 @@ const units = workorders.flatMap((w) => [1, 2, 3].map((n) => ({ serial: `KV-${w.
 const quoted = (rows, ...keys) => rows.map((r) => ({ ...r, ...Object.fromEntries(keys.map((k) => [k, `"${r[k]}"`])) }))
 csv('machines.csv', ['asset_id', 'name', 'type', 'activity_type', 'output_unit', 'benchmark_per_unit', 'color'], machines)
 csv('jobs.csv', ['job_id', 'description'], quoted(jobs, 'description'))
-csv('factors.csv', ['activity_type', 'label', 'unit', 'scope', 'kgco2e_per_unit', 'version', 'status', 'source'], quoted(factors, 'label', 'source'))
+csv('factors.csv', ['activity_type', 'label', 'unit', 'scope', 'kgco2e_per_unit', 'version', 'status', 'source', 'kwh_per_unit'], quoted(factors, 'label', 'source'))
 csv('plant.csv', ['month', 'revenue_inr_lakh'], months.map((month) => ({ month, revenue_inr_lakh: round(435 * jitter(0.1)) })))
 csv('readings.csv', COLUMNS, readings)
 csv('pending.csv', ['id', 'submitted_by', 'submitted_at', ...COLUMNS], pending)

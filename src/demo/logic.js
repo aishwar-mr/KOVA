@@ -28,19 +28,30 @@ export function summary(rows, model, filters) {
   const factor = Object.fromEntries(model.factors.map((f) => [f.activity_type, f]))
   const tonnes = (r) => (r.quantity * factor[r.activity_type].kgco2e_per_unit) / 1000
   const total = (list) => list.reduce((a, r) => a + tonnes(r), 0)
+  // The footprint is Scope 1 + 2. Scope 3 is an estimate and is kept apart, never added to it.
+  const operational = (list) => total(list.filter((r) => factor[r.activity_type].scope < 3))
   const matches = (r) => (!filters.machine || r.asset_id === filters.machine) && (!filters.shift || r.shift === filters.shift) && (!filters.job || r.job_id === filters.job)
   const latest = rows.reduce((a, r) => (r.date > a ? r.date : a), '')
   const range = ranges(filters.period, latest)
   const inRange = rows.filter((r) => r.date >= range.from && r.date <= range.to)
   const shown = inRange.filter(matches)
   const scope = (n) => total(shown.filter((r) => factor[r.activity_type].scope === n))
-  const now = total(shown)
+  const now = operational(shown)
   const first = rows.reduce((a, r) => (r.date < a ? r.date : a), latest)
-  const before = total(rows.filter((r) => r.date >= range.prevFrom && r.date <= range.prevTo && matches(r)))
+  const before = operational(rows.filter((r) => r.date >= range.prevFrom && r.date <= range.prevTo && matches(r)))
   // Compare only when the data reaches back to the start of the previous period.
   const delta = before && first <= range.prevFrom ? ((now - before) / before) * 100 : null
 
   const machines = model.machines.filter((m) => !filters.machine || m.asset_id === filters.machine)
+  // Energy by source, in kWh through each fuel's calorific value; stage = the machine's process stage.
+  const mix = model.factors.filter((f) => f.kwh_per_unit > 0).map((f) => {
+    const used = shown.filter((r) => r.activity_type === f.activity_type)
+    const amount = used.reduce((a, r) => a + r.quantity, 0)
+    return { ...f, amount, kwh: amount * f.kwh_per_unit, t: total(used) }
+  }).filter((m) => m.amount > 0)
+  const stageOf = (r) => model.machines.find((m) => m.asset_id === r.asset_id)?.type ?? 'Site fuel'
+  const stageT = {}
+  for (const r of shown.filter((x) => factor[x.activity_type].scope < 3)) stageT[stageOf(r)] = (stageT[stageOf(r)] ?? 0) + tonnes(r)
   const perMachine = machines.map((m) => {
     const own = shown.filter((r) => r.asset_id === m.asset_id)
     const timed = own.filter((r) => r.output_qty > 0 && r.activity_type === m.activity_type)
@@ -68,12 +79,13 @@ export function summary(rows, model, filters) {
   }
 
   return {
+    mix, stages: Object.entries(stageT).map(([name, t]) => ({ name, t })).sort((a, b) => b.t - a.t),
     range, total: now, s1: scope(1), s2: scope(2), s3: scope(3), delta,
     energy: shown.filter((r) => r.activity_type === 'electricity').reduce((a, r) => a + r.quantity, 0),
     efficiency: rated.length ? Math.round(rated.reduce((a, m) => a + m.efficiency, 0) / rated.length) : null,
     below: rated.filter((m) => m.efficiency < BELOW).length,
     completeness: expected ? Math.min(100, Math.round((got.size / expected) * 100)) : 0,
-    intensity: revenue ? total(inRange) / revenue : null,
+    intensity: revenue ? operational(inRange) / revenue : null,
     machines: perMachine,
     top: [...perMachine].sort((a, b) => b.t - a.t).slice(0, 5),
     trend: Object.keys(byMonth).sort().slice(-12).map((month) => ({ month, scopes: byMonth[month] })),

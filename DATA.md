@@ -8,7 +8,7 @@ Everything in `public/data/` is **synthetic sample data**. It describes a fictit
 |---|---|---|
 | `machines.csv` | machine | asset_id, name, type, activity_type, output_unit, benchmark_per_unit, color |
 | `jobs.csv` | job | job_id, description |
-| `factors.csv` | activity type | activity_type, label, unit, scope, kgco2e_per_unit, status, source |
+| `factors.csv` | activity type | activity_type, label, unit, scope, kgco2e_per_unit, version, status, source, kwh_per_unit (energy carriers only) |
 | `plant.csv` | month | month (YYYY-MM), revenue_inr_lakh |
 | `readings.csv` | reading | the reading format below |
 | `pending.csv` | entry awaiting approval | id, submitted_by, submitted_at, then the reading format |
@@ -61,6 +61,8 @@ To regenerate the sample: `npm run data` (overwrites `public/data/`).
 ## Calculations
 
 - Emissions (tCO2e) = quantity x kgco2e_per_unit / 1000
+- **Factory footprint = Scope 1 + Scope 2.** Scope 3 (materials, freight, commute) is an estimate, shown apart and never added to it. A product footprint does include materials.
+- Energy in kWh = quantity x kwh_per_unit. Gas is entered in SCM and converted at 10 kWh per SCM (36 MJ); diesel 9.94 kWh/L; LPG 13.14 kWh/kg. These are assumed IPCC-type calorific values: use the supplier's figure when available.
 - Machine efficiency = (output_qty x benchmark_per_unit) / quantity
 - Completeness = machine shifts with a reading / machine shifts expected on days with data
 - Carbon intensity = plant tCO2e / revenue in INR lakh

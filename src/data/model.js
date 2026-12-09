@@ -6,7 +6,7 @@ export const FILES = ['machines', 'jobs', 'factors', 'plant', 'readings', 'pendi
 export function buildModel(texts) {
   const t = Object.fromEntries(FILES.map((name, i) => [name, csvObjects(texts[i])]))
   const machines = t.machines.map((m) => ({ ...m, benchmark_per_unit: Number(m.benchmark_per_unit) }))
-  const factors = t.factors.map((f) => ({ ...f, scope: Number(f.scope), kgco2e_per_unit: Number(f.kgco2e_per_unit) }))
+  const factors = t.factors.map((f) => ({ ...f, scope: Number(f.scope), kgco2e_per_unit: Number(f.kgco2e_per_unit), kwh_per_unit: Number(f.kwh_per_unit) || 0 }))
   const strict = (input, existing) => {
     const { rows, errors } = validate(input, { machines, factors, existing })
     if (errors.length) throw new Error(`${errors.length} bad rows, first: row ${errors[0].row}: ${errors[0].message}`)

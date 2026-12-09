@@ -64,13 +64,17 @@ test('pdf text is rebuilt into columns, blank cells included', () => {
 
 test('summary maths', () => {
   const s = summary(model.readings, model, emptyFilters)
-  assert.ok(Math.abs(s.s1 + s.s2 + s.s3 - s.total) < 1e-9)
-  assert.ok(s.total > 250 && s.total < 330, String(s.total))
+  assert.ok(Math.abs(s.s1 + s.s2 - s.total) < 1e-9, 'Scope 3 must not be in the total')
+  assert.ok(s.s3 > 100 && s.total > 25 && s.total < 60, `${s.total} / ${s.s3}`)
+  const kwh = s.mix.reduce((a, m) => a + m.kwh, 0)
+  assert.ok(kwh > s.energy && Math.abs(s.mix.find((m) => m.activity_type === 'png').kwh / s.mix.find((m) => m.activity_type === 'png').amount - 10) < 1e-9)
+  assert.ok(Math.abs(s.stages.reduce((a, x) => a + x.t, 0) - s.total) < 1e-9, 'stages must add up to the total')
   const furnace = summary(model.readings, model, { ...emptyFilters, machine: 'SPR-04' })
   assert.equal(furnace.s1, 0)
   assert.ok(Math.abs(furnace.s2 - (furnace.energy * 0.675) / 1000) < 1e-9)
   const tiny = summary([check({ quantity: '1000' }).rows[0]], model, emptyFilters)
   assert.equal(tiny.total, 0.675)
+  assert.equal(tiny.s3, 0)
   assert.equal(tiny.delta, null)
 })
 
