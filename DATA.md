@@ -73,14 +73,17 @@ The structure (materials, process route, chemistry) follows normal Indian mattre
 
 `factors.csv` carries a `status` and `source` for each one.
 
-| Factor | kgCO2e per unit | Confidence |
+| Factor | kgCO2e per unit | Basis |
 |---|---|---|
-| Grid electricity | 0.710 / kWh | [CEA CO2 Baseline Database v21.0](https://cea.nic.in/api/cdm-report-version/view-pdf/en/78). A newer version may exist. |
-| Diesel, LPG | 2.662 / L, 2.939 / kg | Third-party tables of [UK DESNZ factors](https://www.gov.uk/government/collections/government-conversion-factors-for-company-reporting) |
-| Water | 0.191 / kL | [Climatiq](https://www.climatiq.io) listing of UK DESNZ 2025 |
-| PU foam, spring steel | 3.75 / kg, 2.3 / kg | Midpoints of ranges quoted by [EUROPUR](https://europur.org/carbon-impact-of-key-materials-used-in-mattresses-a-comparative-analysis/) |
-| Polyester fibre | 3.12 / kg | Third-party calculator quoting ecoinvent 3.11 |
-| Natural gas, ticking, coir, nonwoven, adhesive, LDPE, freight, commute | see file | **Placeholders, no source** |
+| Grid electricity | 0.675 / kWh | **India:** [CEA CO2 Baseline Database v22.0](https://cea.nic.in/api/cdm-report-version/view-pdf/en/82), FY 2025-26 |
+| Diesel | 2.651 / L | **India:** [BEE compliance procedure](https://www.beeindia.gov.in/WriteReadData/L45218/7772386525993811.pdf) 74.1 tCO2/TJ (CO2 only); calorific value is the IPCC default, density assumed |
+| Piped natural gas | 2.02 / SCM | International stand-in: IPCC 2006 default, via third-party table |
+| LPG, water | 2.939 / kg, 0.191 / kL | International stand-in: UK DESNZ, via third-party tables |
+| PU foam, spring steel | 3.75 / kg, 2.3 / kg | International stand-in: midpoints of ranges quoted by [EUROPUR](https://europur.org/carbon-impact-of-key-materials-used-in-mattresses-a-comparative-analysis/) |
+| Polyester fibre | 3.12 / kg | International stand-in: third-party calculator quoting ecoinvent 3.11 |
+| Ticking, coir, nonwoven, adhesive, LDPE, freight, commute | see file | **Placeholders, no source** |
+
+No Indian cradle-to-gate factor was found for these materials. Supplier figures should replace them.
 
 The foam factor is for finished foam, so the plant's own foaming electricity is counted a second time in a product footprint.
 

@@ -87,14 +87,14 @@ const process_ = [
 ]
 
 const factors = [
-  ['electricity', 'Purchased electricity', 'kWh', 2, 0.71, 'CEA-v21.0', 'sourced', 'CEA CO2 Baseline Database v21.0 (FY 2024-25 grid average)'],
-  ['png', 'Piped natural gas', 'SCM', 1, 2.0, 'estimate-1', 'placeholder', 'Estimate: check against the supplier calorific value'],
-  ['diesel', 'Diesel (backup generator)', 'L', 1, 2.66155, 'DESNZ-2026', 'secondary', 'UK DESNZ 100% mineral diesel (via third-party table; check workbook)'],
-  ['lpg', 'LPG (forklifts)', 'kg', 1, 2.93936, 'DESNZ-2026', 'secondary', 'UK DESNZ LPG (via third-party table; check workbook)'],
-  ['water', 'Water supply', 'kL', 3, 0.1913, 'DESNZ-2025', 'secondary', 'UK DESNZ water supply (via Climatiq listing)'],
-  ['pu_foam', 'PU foam', 'kg', 3, 3.75, 'EUROPUR-2025', 'secondary', 'Midpoint of 2.5-5.0 quoted by EUROPUR'],
-  ['steel_wire', 'Spring steel wire', 'kg', 3, 2.3, 'EUROPUR-2025', 'secondary', 'Midpoint of 1.25-3.35 quoted by EUROPUR'],
-  ['polyester_fibre', 'Polyester fibre and felt', 'kg', 3, 3.12, 'ecoinvent-3.11', 'secondary', 'Virgin polyester fibre (via third-party calculator)'],
+  ['electricity', 'Purchased electricity', 'kWh', 2, 0.675, 'CEA-v22.0', 'sourced', 'India: CEA CO2 Baseline Database v22.0 (FY 2025-26 weighted average)'],
+  ['png', 'Piped natural gas', 'SCM', 1, 2.02, 'IPCC-2006', 'secondary', 'International stand-in: IPCC 2006 default at 36 MJ per m3 (via third-party table)'],
+  ['diesel', 'Diesel (backup generator)', 'L', 1, 2.651, 'BEE-CCTS', 'secondary', 'India: BEE 74.1 tCO2 per TJ (CO2 only) with IPCC 43 GJ per t and assumed 0.832 kg per L'],
+  ['lpg', 'LPG (forklifts)', 'kg', 1, 2.93936, 'DESNZ-2026', 'secondary', 'International stand-in: UK DESNZ LPG (via third-party table; check workbook)'],
+  ['water', 'Water supply', 'kL', 3, 0.1913, 'DESNZ-2025', 'secondary', 'International stand-in: UK DESNZ water supply (via Climatiq listing)'],
+  ['pu_foam', 'PU foam', 'kg', 3, 3.75, 'EUROPUR-2025', 'secondary', 'International stand-in: Midpoint of 2.5-5.0 quoted by EUROPUR'],
+  ['steel_wire', 'Spring steel wire', 'kg', 3, 2.3, 'EUROPUR-2025', 'secondary', 'International stand-in: Midpoint of 1.25-3.35 quoted by EUROPUR'],
+  ['polyester_fibre', 'Polyester fibre and felt', 'kg', 3, 3.12, 'ecoinvent-3.11', 'secondary', 'International stand-in: Virgin polyester fibre (via third-party calculator)'],
   ['ticking', 'Ticking fabric (dyed, finished)', 'kg', 3, 6.0, 'placeholder-1', 'placeholder', 'Not sourced: replace with supplier figure'],
   ['coir', 'Rubberised coir sheet', 'kg', 3, 1.2, 'placeholder-1', 'placeholder', 'Not sourced: replace with supplier figure'],
   ['nonwoven', 'Polypropylene nonwoven', 'kg', 3, 3.0, 'placeholder-1', 'placeholder', 'Not sourced: replace'],

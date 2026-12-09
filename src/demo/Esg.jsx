@@ -13,7 +13,7 @@ export default function Esg({ data, model, filters }) {
   const doughnut = useMemo(() => ({ type: 'doughnut', data: { labels: ['Scope 1', 'Scope 2', 'Scope 3'], datasets: [{ data: [s.s1, s.s2, s.s3].map((v) => Number(v.toFixed(1))), backgroundColor: SCOPE_COLORS, borderWidth: 0 }] }, options: { cutout: '62%' } }), [s])
   return (
     <>
-      <p className="note"><b>Synthetic sample data</b> · GHG Protocol scopes, location-based · {day(s.range.from)} to {day(s.range.to)}</p>
+      <p className="note"><b>Synthetic sample data</b> · GHG Protocol scopes, location-based · {day(s.range.from)} to {day(s.range.to)}. Electricity and diesel use Indian factors; the others are international stand-ins or placeholders.</p>
       <div className="three">
         {totals.map((total, i) => (
           <section className="card" key={i} aria-labelledby={`scope-${i + 1}`}>

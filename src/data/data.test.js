@@ -68,9 +68,9 @@ test('summary maths', () => {
   assert.ok(s.total > 250 && s.total < 330, String(s.total))
   const furnace = summary(model.readings, model, { ...emptyFilters, machine: 'SPR-04' })
   assert.equal(furnace.s1, 0)
-  assert.ok(Math.abs(furnace.s2 - (furnace.energy * 0.71) / 1000) < 1e-9)
+  assert.ok(Math.abs(furnace.s2 - (furnace.energy * 0.675) / 1000) < 1e-9)
   const tiny = summary([check({ quantity: '1000' }).rows[0]], model, emptyFilters)
-  assert.equal(tiny.total, 0.71)
+  assert.equal(tiny.total, 0.675)
   assert.equal(tiny.delta, null)
 })
 
@@ -89,7 +89,7 @@ test('submitted entries count only once approved', () => {
 
 test('live estimate', () => {
   const e = estimate({ asset_id: 'FOM-01', activity_type: 'electricity', quantity: 1000, output_qty: 3750 }, model)
-  assert.equal(e.tonnes, 0.71)
+  assert.equal(e.tonnes, 0.675)
   assert.equal(e.efficiency, Math.round((3750 * model.machines[0].benchmark_per_unit) / 10))
   assert.equal(estimate({ asset_id: 'FOM-01', activity_type: 'electricity', quantity: 0 }, model).efficiency, null)
 })

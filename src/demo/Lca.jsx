@@ -103,7 +103,7 @@ function Detail({ result }) {
         <dt>Readings used</dt><dd>{result.lineage.reading_refs.length} tagged readings</dd>
         <dt>Fingerprint (SHA-256)</dt><dd className="hash">{hash ? <span data-testid="hash">{hash}</span> : 'computing…'}</dd>
       </dl>
-      <p className="muted">* Materials and some factors are placeholders or secondary proxies. Figures are illustrative, not an ISO 14067 verified result.</p>
+      <p className="muted">* Electricity and diesel use Indian factors; the others are international stand-ins or placeholders. Figures are illustrative, not an ISO 14067 verified result.</p>
     </section>
   )
 }

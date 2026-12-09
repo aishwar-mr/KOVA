@@ -16,7 +16,7 @@ createRoot(document.getElementById('root')).render(
           <div className="wrap">
             <p className="kicker">Smart Fibre Recovery System</p>
             <h1>Scan. Trace. Reclaim.</h1>
-            <p className="lead">KOVA gives mattresses and heavy soft furnishings a digital product passport that follows them from the factory to recovery and recycling.</p>
+            <p className="lead">KOVA gives mattresses and heavy soft furnishings a digital product passport that follows them from the factory to recovery and recycling. Designed around Indian reporting, with EU export needs in mind.</p>
             <a className="btn" href="app/">Open demo</a>
             <ul className="highlights">
               <li><b>Passport</b>What it is made of</li>
@@ -40,21 +40,21 @@ createRoot(document.getElementById('root')).render(
           <div className="panel dark">
             <div>
               <p className="note">Net carbon footprint</p>
-              <p className="big">291.3 <small>tCO₂e</small></p>
+              <p className="big">290.1 <small>tCO₂e</small></p>
               <dl className="scopes">
-                <div><dt><i style={{ background: 'var(--rust)' }}></i>Scope 1</dt><dd>13.3</dd></div>
-                <div><dt><i style={{ background: 'var(--amber)' }}></i>Scope 2</dt><dd>26.1</dd></div>
+                <div><dt><i style={{ background: 'var(--rust)' }}></i>Scope 1</dt><dd>13.4</dd></div>
+                <div><dt><i style={{ background: 'var(--amber)' }}></i>Scope 2</dt><dd>24.8</dd></div>
                 <div><dt><i style={{ background: 'var(--teal)' }}></i>Scope 3</dt><dd>251.9</dd></div>
               </dl>
             </div>
             <table>
               <caption>Top emitters</caption>
               <tbody>
-                <tr><th scope="row">Wadding oven (gas)</th><td><i style={{ width: '100%', background: 'var(--rust)' }}></i></td><td>10.0 t</td></tr>
-                <tr><th scope="row">Air compressor</th><td><i style={{ width: '49%', background: 'var(--amber)' }}></i></td><td>4.9 t</td></tr>
-                <tr><th scope="row">Quilting machine</th><td><i style={{ width: '40%', background: 'var(--amber)' }}></i></td><td>4.0 t</td></tr>
+                <tr><th scope="row">Wadding oven (gas)</th><td><i style={{ width: '100%', background: 'var(--rust)' }}></i></td><td>10.1 t</td></tr>
+                <tr><th scope="row">Air compressor</th><td><i style={{ width: '47%', background: 'var(--amber)' }}></i></td><td>4.7 t</td></tr>
+                <tr><th scope="row">Quilting machine</th><td><i style={{ width: '37%', background: 'var(--amber)' }}></i></td><td>3.7 t</td></tr>
                 <tr><th scope="row">Foam pouring line</th><td><i style={{ width: '38%', background: 'var(--amber)' }}></i></td><td>3.8 t</td></tr>
-                <tr><th scope="row">Pocket spring coiler</th><td><i style={{ width: '35%', background: 'var(--amber)' }}></i></td><td>3.5 t</td></tr>
+                <tr><th scope="row">Pocket spring coiler</th><td><i style={{ width: '34%', background: 'var(--amber)' }}></i></td><td>3.4 t</td></tr>
               </tbody>
             </table>
           </div>
