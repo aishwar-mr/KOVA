@@ -182,7 +182,7 @@ export default function App() {
               </details>
             </div>
           )}
-          {saved.role === 'admin' && <a className="ghost bell" href="#/tracking" aria-label={`${raised.length} movement alerts`}>🔔 {raised.length}</a>}
+          {saved.role === 'admin' && raised.length > 0 && <a className="ghost bell" href="#/tracking">{raised.length} movement alert{raised.length === 1 ? '' : 's'}</a>}
         </div>
         <main className={current === 'passport' ? 'content print-qr' : 'content'}>
           {failure && <p className="problem" role="alert">{failure}</p>}

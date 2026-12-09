@@ -239,3 +239,15 @@ button.link{border:0;background:none;text-decoration:underline;cursor:pointer}
 .more-filters>div{position:absolute;right:0;top:46px;z-index:3;display:grid;gap:8px;min-width:240px;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
 @media(max-width:480px){.more-filters{grid-column:1/-1}.more-filters>div{position:static;margin-top:8px;box-shadow:none}}
 .tracked td{white-space:normal}.tracked th{min-width:150px}
+
+.stats{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.gap-row{margin:12px 0 18px}
+.tech{margin-top:18px}.tech summary{cursor:pointer;padding:6px 0}
+.lca.wide{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.split{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+.split .labels{flex-direction:column;flex-wrap:nowrap;gap:20px}
+.bell{white-space:nowrap}
+.rail{gap:6px;padding:16px 12px}
+.nav-item{min-height:38px;padding:7px 12px}
+.nav-label{padding:8px 10px 4px}
+@media(max-width:960px){.lca.wide{grid-template-columns:minmax(0,1fr)}.split{grid-template-columns:minmax(0,1fr)}.split .labels{flex-direction:row;flex-wrap:wrap}}

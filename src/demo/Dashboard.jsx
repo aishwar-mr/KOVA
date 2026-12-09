@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Trend } from './charts.jsx'
 import { SCOPE_COLORS } from './config.js'
-import { day, n0, n1 } from './format.js'
+import { n0, n1 } from './format.js'
 import { summary } from './logic.js'
 import { computeBatch } from '../lca/engine.js'
 import { Plot } from './charts.jsx'
@@ -26,7 +26,6 @@ export default function Dashboard({ data, model, filters, role, resolve, lca }) 
   const { pending } = data
   return (
     <>
-      <p className="note">{day(s.range.from)} to {day(s.range.to)}</p>
       <section className="cluster" aria-label="Net carbon footprint">
         <div className="net">
           <p className="lbl">Factory footprint, Scope 1 + 2 · {filters.period.toLowerCase()}</p>

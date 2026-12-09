@@ -1,5 +1,6 @@
 import { describe, estimate } from './entries.js'
 import { useLimit } from './ShowMore.jsx'
+import { n0 } from './format.js'
 
 export default function Approvals({ data, model, resolve }) {
   const [reviewed, more] = useLimit(data.entries.filter((e) => e.status !== 'pending').reverse(), 5)
@@ -17,7 +18,7 @@ export default function Approvals({ data, model, resolve }) {
                   <tr key={id}>
                     <th scope="row">{describe(row, model)}</th>
                     <td>{row.date}{row.shift && ` · ${row.shift}`}</td>
-                    <td>{row.output_qty ?? '–'}</td>
+                    <td>{row.output_qty == null ? '–' : n0(row.output_qty)}</td>
                     <td>{e.efficiency === null ? '–' : `${e.efficiency}%`}</td>
                     <td>{e.tonnes.toFixed(2)}</td>
                     <td>{by}<small>{at}</small></td>

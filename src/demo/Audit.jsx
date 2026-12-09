@@ -6,6 +6,7 @@ import { useLimit } from './ShowMore.jsx'
 export default function Audit({ data, model, filters, lca }) {
   const a = useMemo(() => audit(data.rows, model, filters, lca && !lca.error ? lca : null), [data, model, filters, lca])
   const [batches, more] = useLimit(a.batches, 8)
+  const [findings, moreFindings] = useLimit(a.findings, 5)
   const pct = (x) => (x === null ? 'n/a' : `${x > 0 ? '+' : ''}${x.toFixed(0)}%`)
   const filterText = [filters.machine, filters.shift && `shift ${filters.shift}`, filters.job].filter(Boolean).join(', ') || 'all machines, shifts and jobs'
   return (
@@ -27,11 +28,11 @@ export default function Audit({ data, model, filters, lca }) {
         <h2>By process</h2>
         <p className="muted">Gap = energy per unit against the benchmark (negative = uses more). Loading = average kW while running ÷ rated kW.</p>
         <div className="scroll"><table className="audit-table">
-          <thead><tr>{['Process', 'Energy', 'kWh', 'Per unit of output', 'Benchmark', 'Gap', 'Loading', 'tCO₂e'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+          <thead><tr>{['Process', 'Native unit', 'kWh', 'Per unit of output', 'Benchmark', 'Gap', 'Loading', 'tCO₂e'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
           <tbody>
             {a.processes.map((p) => (
               <tr key={p.asset_id}><th scope="row">{p.name}<small>{p.type}</small></th>
-                <td>{n0(p.energy)} {p.unit}</td><td>{n0(p.kwh)}</td>
+                <td>{p.unit === 'kWh' ? '–' : `${n0(p.energy)} ${p.unit}`}</td><td>{n0(p.kwh)}</td>
                 <td>{p.perUnit === null ? 'n/a' : `${p.perUnit.toFixed(3)} ${p.unit}/${p.output_unit}`}</td>
                 <td>{p.benchmark_per_unit} {p.unit}/{p.output_unit}</td>
                 <td className={p.gap !== null && p.gap < -8 ? 'warn-text' : ''}>{pct(p.gap)}</td>
@@ -45,9 +46,11 @@ export default function Audit({ data, model, filters, lca }) {
       <section className="card">
         <h2>Findings</h2>
         <ul className="history" data-testid="findings">
-          {a.findings.map((f, i) => <li key={i}><span>{f.text}</span></li>)}
+          {findings.map((f, i) => <li key={i}><span>{f.text}</span></li>)}
           {!a.findings.length && <li><span className="muted">No process is below the benchmark or outside the loading range in this period.</span></li>}
         </ul>
+        {moreFindings}
+        {a.findings.length > 0 && <p className="muted">For each: check set points, idle running and maintenance.</p>}
       </section>
 
       <section className="card">

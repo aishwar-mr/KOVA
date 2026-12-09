@@ -29,7 +29,7 @@ export default function Tracking({ tags, now, act }) {
     <>
       <p className="note">A tag shows where a product was last seen, not a live position. Location is used for tracking, take-back and theft only. Consent is collected offline and recorded here by the admin.</p>
       <section className="card"><TagMap tags={tags} tag={tag} pick={setSerial} /></section>
-      <div className="lca">
+      <div className="lca wide">
         <section className="card">
           <h2>Tagged products</h2>
           <div className="scroll"><table className="queue batches tracked">
@@ -57,7 +57,7 @@ export default function Tracking({ tags, now, act }) {
             <button className="btn" disabled={!tag.consent || done} onClick={() => act(tag, 'move')}>Simulate movement</button>
             <button className="ghost" disabled={!tag.consent || done} onClick={() => act(tag, 'track')}>Track now</button>
             <button className="ghost" disabled={!tag.consent || done} onClick={() => act(tag, 'collect')}>Mark collected</button>
-            <button className="ghost" onClick={() => act(tag, tag.consent ? 'revoke' : 'grant')}>{tag.consent ? 'Record opt-out (deletes history)' : 'Record opt-in'}</button>
+            <button className="ghost" onClick={() => act(tag, tag.consent ? 'revoke' : 'grant')}>{tag.consent ? 'Record opt-out' : 'Record opt-in'}</button>
           </div>
           <h2>History</h2>
           <ul className="history">
@@ -106,6 +106,10 @@ function TagMap({ tags, tag, pick }) {
   }, [tags, tag, pick])
   // recentre only when the selection or its latest position changes
   const last = tag.trail.at(-1)
-  useEffect(() => { if (last) map.current.setView([last.lat, last.lng], 11, { animate: false }) }, [tag.serial, last?.at])
+  useEffect(() => {
+    const spots = tags.map((t) => t.trail.at(-1)).filter(Boolean).map((p) => [p.lat, p.lng])
+    if (spots.length > 1) map.current.fitBounds(spots, { padding: [40, 40], maxZoom: 9, animate: false })
+    else if (last) map.current.setView([last.lat, last.lng], 11, { animate: false })
+  }, [tag.serial, last?.at])
   return <div ref={box} className="map" role="region" aria-label="Map of last seen positions" />
 }

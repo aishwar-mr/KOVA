@@ -41,7 +41,7 @@ export default function Lca({ data, lca }) {
             </label>
           </div>
           <div className="scroll"><table className="queue batches">
-            <thead><tr>{['Batch', 'Month', 'Units', 'kgCO₂e/unit', 'DQR'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+            <thead><tr>{['Batch', 'Month', 'Units', 'kgCO₂e/unit', 'Data quality'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
             <tbody>
               {listed.map((b) => (
                 <tr key={b.wo.wo_id} aria-selected={b === selected} onClick={() => setSelId(b.wo.wo_id)} tabIndex={0}
@@ -104,6 +104,8 @@ function Detail({ result, lca }) {
         ))}</tbody>
       </table></div>
 
+      <details className="tech">
+      <summary><b>Technical details</b> · allocation, lineage, fingerprint</summary>
       <h3>Allocation cross-check</h3>
       <p className="muted">Per-unit footprint if facility overhead were shared by each key. A wide spread means the allocation choice matters.</p>
       <div className="cross">
@@ -121,6 +123,7 @@ function Detail({ result, lca }) {
         <dt>Readings used</dt><dd>{result.lineage.reading_refs.length} tagged readings</dd>
         <dt>Fingerprint (SHA-256)</dt><dd className="hash">{hash ? <span data-testid="hash">{hash}</span> : 'computing…'}</dd>
       </dl>
+      </details>
     </section>
   )
 }

@@ -55,10 +55,13 @@ export default function Passport({ data, lca, serial: initial, units, tags = [],
         <button className="btn" onClick={() => print()}>Print labels</button>
         <button className="ghost" onClick={() => save(`${u.serial}-label.pdf`, labelPdf({ serial: u.serial, product: product.name, consumerUrl: links.consumer, fullUrl: links.full }))}>Save label as PDF</button>
       </div>
-      <p className="muted">Print opens your browser's print window: choose “Save as PDF” as the destination to keep a copy. “Save label as PDF” downloads an A6 label with both QR codes directly. The QR codes can also be saved alone as PNG or SVG.</p>
+      <p className="muted">Print labels opens the print window. “Save label as PDF” downloads an A6 label with both QR codes.</p>
+      <div className="split">
       <div className="card labels">
         <figure><Qr url={links.consumer} label="Consumer QR (public)" /><figcaption><b>Consumer QR (public)</b><small>{u.serial}</small>{files(links.consumer, `${u.serial}-consumer`)}</figcaption></figure>
         <figure><Qr url={links.full} label="Full passport QR (sign-in)" /><figcaption><b>Full passport QR (sign-in)</b><small>{u.serial}</small>{files(links.full, `${u.serial}-full`)}</figcaption></figure>
+      </div>
+      <div className="card"><h2>{product.name}</h2><Fields rows={fullFields(pp, product)} /></div>
       </div>
       {showConsent && (() => {
         const tag = tags.find((t) => t.serial === u.serial)
@@ -66,7 +69,6 @@ export default function Passport({ data, lca, serial: initial, units, tags = [],
           <p data-testid="passport-consent">{tag ? <><b>{tag.consentStatus}</b> · {tag.channel} · letter {tag.letter} · tag {tag.device}</> : 'No tag fitted to this mattress.'}</p>
           <p className="muted">Consent is collected in store or by email, never on this site.</p></div>
       })()}
-      <div className="card"><h2>{product.name}</h2><Fields rows={fullFields(pp, product)} /></div>
       <div className="card"><h3>Bill of materials</h3>
         <ul className="history">{parts.map((b) => <li key={b.part}><span>{b.part}<small>{b.material}</small></span><b>{b.mass_kg_per_unit} kg</b></li>)}</ul></div>
       {result && <div className="card"><h3>Cradle-to-gate footprint</h3>

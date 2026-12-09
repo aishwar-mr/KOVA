@@ -18,7 +18,7 @@ export default function Analytics({ data, model, filters }) {
         { type: 'line', label: `Energy (${b.energyUnit})`, data: b.production.map((m) => Math.round(m.energy)), yAxisID: 'energy', ...line },
         { label: `Output (${b.outputUnit})`, data: b.production.map((m) => Math.round(m.output)), backgroundColor: '#bcd9d3', yAxisID: 'y' },
       ] }, options: { scales: { y: y(b.outputUnit, { beginAtZero: true }), energy: y(b.energyUnit, { position: 'right', beginAtZero: true, grid: { display: false } }) } } },
-      intensity: { type: 'line', data: { labels, datasets: [{ label: `kgCO₂e per ${b.outputUnit}`, data: b.production.map((m) => Number(m.intensity.toPrecision(3))), ...line }] }, options: { scales: { y: y('kgCO₂e', { beginAtZero: true }) } } },
+      intensity: { type: 'line', data: { labels, datasets: [{ label: `kgCO₂e per ${b.outputUnit}`, data: b.production.map((m) => Number(m.intensity.toPrecision(3))), ...line }] }, options: { scales: { y: y('kgCO₂e') } } },
       efficiency: { type: 'bar', data: { labels: rated.map((m) => m.name), datasets: [{ label: 'Efficiency (% of benchmark)', data: rated.map((m) => m.efficiency),
         backgroundColor: rated.map((m) => (m.efficiency >= 92 ? '#0e5e55' : m.efficiency >= 83 ? '#d9822b' : '#a3162b')) }] },
         options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, suggestedMax: 100, ticks: { callback: (v) => `${v}%` } }, y: { grid: { display: false } } } } },
@@ -39,7 +39,7 @@ export default function Analytics({ data, model, filters }) {
       <div className="two">
         {card('Production vs energy', `Monthly, ${scope}`, view.production, `Monthly output and energy: ${b.production.map((m) => `${month(m.month)} ${Math.round(m.output)} ${b.outputUnit}, ${Math.round(m.energy)} ${b.energyUnit}`).join('; ')}`)}
         {card('Carbon intensity', `kgCO₂e per unit of output, ${scope}`, view.intensity, `Monthly carbon intensity: ${b.production.map((m) => `${month(m.month)} ${m.intensity.toPrecision(3)}`).join(', ')}`)}
-        {card('Efficiency vs benchmark', '100% = benchmark', view.efficiency, `Efficiency: ${view.rated.map((m) => `${m.name} ${m.efficiency}%`).join(', ')}`)}
+        {card('Efficiency vs benchmark', 'Teal: at or above 92% of benchmark. Amber: 83–91%. Red: below 83%.', view.efficiency, `Efficiency: ${view.rated.map((m) => `${m.name} ${m.efficiency}%`).join(', ')}`)}
         {card('Emissions by shift', 'tCO₂e; plant-level bills have no shift', view.shift, `Emissions by shift: ${b.shifts.map((s, i) => `${SHIFTS[i][1]} ${n1(s[0] + s[1])} tonnes`).join(', ')}`)}
       </div>
     </>

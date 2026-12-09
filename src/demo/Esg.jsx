@@ -3,6 +3,7 @@ import { Plot, Trend } from './charts.jsx'
 import { SCOPE_COLORS } from './config.js'
 import { day, n1 } from './format.js'
 import { breakdown, summary } from './logic.js'
+import { useLimit } from './ShowMore.jsx'
 
 const ABOUT = ['Direct: fuel burned on site', 'Indirect: purchased electricity', 'Estimate, not added to Scope 1 + 2: materials, freight, commute']
 
@@ -21,9 +22,7 @@ export default function Esg({ data, model, filters }) {
             <p className="muted">{ABOUT[i]}</p>
             <p className="scope-total" style={{ color: SCOPE_COLORS[i] }}><span data-testid={`scope-${i + 1}`}>{n1(total)}</span> <small>tCO₂e</small></p>
             {i < 2 && <div className="meter"><i style={{ width: `${share(total)}%`, background: SCOPE_COLORS[i] }} /></div>}
-            {b.sources[i].length ? (
-              <table><tbody>{b.sources[i].map((x) => <tr key={x.name}><th scope="row">{x.name}</th><td /><td>{n1(x.t)} t</td></tr>)}</tbody></table>
-            ) : <p className="muted empty-scope">Nothing recorded for these filters.</p>}
+            <Sources list={b.sources[i]} />
           </section>
         ))}
       </div>
@@ -35,4 +34,10 @@ export default function Esg({ data, model, filters }) {
       </div>
     </>
   )
+}
+
+function Sources({ list }) {
+  const [shown, more] = useLimit(list, 5)
+  if (!list.length) return <p className="muted empty-scope">Nothing recorded for these filters.</p>
+  return <><table><tbody>{shown.map((x) => <tr key={x.name}><th scope="row">{x.name}</th><td /><td>{n1(x.t)} t</td></tr>)}</tbody></table>{more}</>
 }

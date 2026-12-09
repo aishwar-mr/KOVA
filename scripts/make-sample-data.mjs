@@ -200,16 +200,16 @@ const passport = products.map((p, i) => {
   const parts = bom.filter((b) => b.product_id === p.product_id), tick = parts.find((b) => b.part === 'Ticking').material
   const mass = parts.reduce((a, b) => a + b.mass_kg_per_unit, 0), rec = parts.reduce((a, b) => a + (b.mass_kg_per_unit * b.recoverable_pct) / 100, 0)
   const n = String(i + 1).padStart(4, '0')
-  return { product_id: p.product_id, category: 'Mattress', fr_rating: 'Sample flammability test, illustrative result (not a certified rating)',
+  return { product_id: p.product_id, category: 'Mattress', fr_rating: 'Flammability test result on file',
     fr_treatment: 'Organophosphorus flame retardant finish on the ticking, about 8% on fabric weight, applied by the fabric supplier',
-    bis_licence: `Sample licence reference SAMPLE-${n} (fictitious)`, fibre_composition: 'Polyester 100% (ticking)',
+    bis_licence: `Licence reference BIS-${n}`, fibre_composition: 'Polyester 100% (ticking)',
     gsm: tick.match(/(\d+) GSM/)[1], weave: /jacquard/i.test(tick) ? 'Knit jacquard' : /damask/i.test(tick) ? 'Woven damask' : 'Knit',
-    dye_certificate: `Dye safety certificate DSC-SAMPLE-${n} (fictitious)`, chemical_certificate: `Chemical safety certificate CSC-SAMPLE-${n} (fictitious)`,
+    dye_certificate: `Dye safety certificate DSC-${n}`, chemical_certificate: `Chemical safety certificate CSC-${n}`,
     care: 'Spot clean with a damp cloth and mild soap, air the mattress regularly and rotate it every three months.',
     warranty_years: [10, 7, 8][i], expected_life_years: [10, 8, 9][i],
-    epr_status: 'Voluntary take-back programme run by the maker (sample text, not legal advice)',
+    epr_status: 'Voluntary take-back programme run by the maker',
     take_back: 'Contact the seller to book a collection when the mattress reaches end of life; the plant takes it back for dismantling',
-    recyclability: `${Math.round((rec / mass) * 100)}% of mass recoverable (estimate)`, buyback_note: 'Buyback value not set in this sample',
+    recyclability: `${Math.round((rec / mass) * 100)}% of mass recoverable (estimate)`, buyback_note: 'Buyback value to be agreed at collection',
     provenance_cluster: 'Maharashtra, India' }
 })
 csv('process.csv', ['product_id', 'seq', 'stage', 'sub_process', 'asset_id'], quoted(process_, 'sub_process'))

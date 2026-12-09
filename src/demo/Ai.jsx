@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { facts, request } from '../ai/ai.js'
+import { useLimit } from './ShowMore.jsx'
+import { day } from './format.js'
 
 const SUGGEST = ['Which process should we look at first, and why?', 'Which findings are worth fixing before the others?', 'What do the Scope 1, 2 and 3 figures mean for us?', 'What must we do when a customer withdraws consent for tracking?']
 
@@ -33,9 +35,10 @@ export default function Ai({ data, model, filters, lca }) {
   const [sum, runSummary] = useCall()
   const [ask, runAsk] = useCall()
   const [question, setQuestion] = useState('')
+  const [findings, moreFindings] = useLimit(f.findings, 3)
   return (
     <>
-      <p className="note">Feedback for {f.period}, written from your figures and a library of sourced references.</p>
+      <p className="note">Feedback for {day(f.period.slice(0, 10))} to {day(f.period.slice(-10))}, written from your figures and a library of sourced references.</p>
       <div className="tabs" role="tablist">
         {[['summary', 'Summary and recommendations'], ['ask', 'Ask a question']].map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} className="ghost" onClick={() => setTab(id)}>{label}</button>
@@ -44,16 +47,17 @@ export default function Ai({ data, model, filters, lca }) {
       {tab === 'summary' ? (
         <section className="card" role="tabpanel">
           <h2>Summary and recommendations</h2>
-          <p className="muted">An overview of the period and the actions most worth taking, ranked. Takes up to half a minute the first time; the same figures are then answered instantly for a day.</p>
-          <button className="btn" disabled={sum.busy} onClick={() => runSummary({ mode: 'summary', facts: f })}>{sum.busy ? 'Writing…' : 'Write the summary'}</button>
+          <p className="muted">The actions most worth taking, ranked. The first run can take up to half a minute.</p>
+          <div className="gap-row"><button className="btn" disabled={sum.busy} onClick={() => runSummary({ mode: 'summary', facts: f })}>{sum.busy ? 'Writing…' : 'Write the summary'}</button></div>
           {sum.error && <p role="alert" className="warn-text">{sum.error} The findings below come from the readings alone.</p>}
           {sum.result && <Answer r={sum.result} />}
           <h3>Findings from the readings</h3>
           <ul className="history" data-testid="ai-findings">
-            {f.findings.map((t, i) => <li key={i}><span>{t}</span></li>)}
+            {findings.map((t, i) => <li key={i}><span>{t}</span></li>)}
             {!f.findings.length && <li><span className="muted">Nothing is outside the benchmark or loading range in this period.</span></li>}
           </ul>
-          <p className="muted">Possible causes, not verified on site. Same rules as the Energy audit page; shown even when the AI is unavailable.</p>
+          {moreFindings}
+          {f.findings.length > 0 && <p className="muted">For each: check set points, idle running and maintenance.</p>}
         </section>
       ) : (
         <section className="card" role="tabpanel">

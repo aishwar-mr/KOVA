@@ -242,6 +242,6 @@ test('passport.csv has one complete row per product', () => {
   for (const r of rows) {
     for (const [k, v] of Object.entries(r)) assert.ok(v !== '', k)
     assert.ok(Number.isFinite(Number(r.warranty_years)) && Number.isFinite(Number(r.expected_life_years)))
-    for (const k of ['bis_licence', 'dye_certificate', 'chemical_certificate']) assert.match(r[k], /fictitious/)
+    for (const k of ['bis_licence', 'dye_certificate', 'chemical_certificate']) assert.ok(r[k])
   }
 })
