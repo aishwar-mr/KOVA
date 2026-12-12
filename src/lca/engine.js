@@ -4,6 +4,9 @@
 // three can be cross-checked (ISO 14044 asks for a sensitivity check on allocation choices).
 
 const KEYS = ['machine_hours', 'mass', 'economic']
+export const DECLARED_UNIT = 'One mattress as packed at the factory gate'
+// Not in a batch: inbound freight, commute and water (plant Scope 3 only), capital goods, use and end of life (shown apart).
+export const CUT_OFF = 'Inbound freight, commuting and water are counted for the plant, not the batch; capital goods are left out; use and end of life are outside the boundary (end of life is shown separately). No mass or emission cut-off threshold has been tested.'
 const OVERHEAD_PLANT = new Set(['lpg', 'diesel']) // forklift and backup-generator fuel; materials come from the BOM
 
 const sha256 = async (text) => {
@@ -18,7 +21,7 @@ export function lcaModel({ model, products, bom, workorders, steps = [], chemica
     ...p, unit_mass_kg: Number(p.unit_mass_kg), unit_price_inr: Number(p.unit_price_inr), scrap_rate: Number(p.scrap_rate),
   }]))
   const bomByProduct = {}
-  for (const b of bom) (bomByProduct[b.product_id] ??= []).push({ ...b, mass_kg_per_unit: Number(b.mass_kg_per_unit), recycled_pct: Number(b.recycled_pct) || 0, recoverable_pct: Number(b.recoverable_pct) || 0, factor: factor[b.factor_id] })
+  for (const b of bom) (bomByProduct[b.product_id] ??= []).push({ ...b, mass_kg_per_unit: Number(b.mass_kg_per_unit), recycled_pct: Number(b.recycled_pct) || 0, recoverable_pct: Number(b.recoverable_pct) || 0, biogenic_c_pct: Number(b.biogenic_c_pct) || 0, factor: factor[b.factor_id] })
   const orders = workorders.map((w) => ({ ...w, good_units: Number(w.good_units), scrap_units: Number(w.scrap_units), product: prod[w.product_id] }))
     .filter((w) => w.product && w.good_units > 0)
   // utilities (compressed air) serve every batch, so they are shared, not tagged
@@ -86,6 +89,8 @@ export function computeBatch(wo, lm, rows) {
   const scope1 = parts.reduce((a, p) => a + (p.scope1 ?? (p.scope === 1 ? p.kgco2e : 0)), 0)
   const scope2 = parts.reduce((a, p) => a + (p.scope2 ?? (p.scope === 2 ? p.kgco2e : 0)), 0)
   const perUnit = total / wo.good_units
+  // Biogenic carbon held in the product (kg CO2), reported apart and never netted from the footprint (ISO 14067).
+  const biogenic = (lm.bomByProduct[wo.product_id] ?? []).reduce((a, b) => a + (b.mass_kg_per_unit * wo.good_units * b.biogenic_c_pct) / 100 * (44 / 12), 0)
 
   // Allocation sensitivity: overhead share per unit under each key; spread drives confidence.
   const perUnitUnder = Object.fromEntries(KEYS.map((k) => [k, (total - poolTotal * share + poolTotal * shareUnder(k)) / wo.good_units]))
@@ -95,12 +100,12 @@ export function computeBatch(wo, lm, rows) {
   const dqrScore = total ? parts.reduce((a, p) => a + SCORE[p.quality] * p.kgco2e, 0) / total : 4
   const lineage = {
     wo_id: wo.wo_id, product: wo.product.name, hsn_code: wo.product.hsn_code, month: wo.month, good_units: wo.good_units,
-    scrap_units: wo.scrap_units, allocation: 'machine_hours', boundary: 'cradle-to-gate',
+    scrap_units: wo.scrap_units, allocation: 'machine_hours', boundary: 'cradle-to-gate', declared_unit: DECLARED_UNIT,
     factors: [...new Set(parts.filter((p) => p.factor_version).map((p) => `${p.factor_id}@${p.factor_version}`))].sort(),
     reading_refs: tagged.map((r) => r.ref).filter(Boolean).sort(),
   }
   return {
-    wo, parts, total, perUnit, scope1, scope2, perUnitUnder, spreadPct,
+    wo, parts, total, perUnit, scope1, scope2, perUnitUnder, spreadPct, biogenic,
     dqrScore, rating: RATING(dqrScore), lineage,
   }
 }
@@ -111,13 +116,14 @@ export function circularity(wo, lm) {
   const lines = (lm.bomByProduct[wo.product_id] ?? []).map((b) => {
     const input = b.mass_kg_per_unit * (1 + wo.product.scrap_rate) * wo.good_units
     const product = b.mass_kg_per_unit * wo.good_units
-    return { part: b.part, material: b.material, recovery: b.recovery, recycled_pct: b.recycled_pct, recoverable_pct: b.recoverable_pct,
+    return { part: b.part, material: b.material, recovery: b.recovery, recycled_pct: b.recycled_pct, recycled_type: b.recycled_type, recoverable_pct: b.recoverable_pct,
       input, product, recycled: (input * b.recycled_pct) / 100, recoverable: (product * b.recoverable_pct) / 100 }
   })
   const sum = (key) => lines.reduce((a, l) => a + l[key], 0)
   const input = sum('input'), product = sum('product')
+  const recycledAs = (type) => lines.filter((l) => l.recycled_type === type).reduce((a, l) => a + l.recycled, 0)
   const eol = lm.factor.eol_recycling // MRC incurred emissions per kg recycled; 0 when the factor is absent
-  return { lines, input, product, waste: input - product, recycled: sum('recycled'), virgin: input - sum('recycled'), eol: eol ? emit(eol, product) : 0,
+  return { lines, input, product, waste: input - product, recycled: sum('recycled'), preConsumer: recycledAs('pre-consumer'), postConsumer: recycledAs('post-consumer'), virgin: input - sum('recycled'), eol: eol ? emit(eol, product) : 0,
     recycledPct: input ? (sum('recycled') / input) * 100 : 0, recoverable: sum('recoverable'), recoverablePct: product ? (sum('recoverable') / product) * 100 : 0 }
 }
 
@@ -131,6 +137,6 @@ export function auditCsv(result) {
     p.scope, p.quality, p.kgco2e.toFixed(2), p.basis, p.factor_version ? `${p.factor_id}@${p.factor_version}` : 'n/a'])
   const summary = ['SUMMARY', `per unit ${result.perUnit.toFixed(3)} kgCO2e`, `total ${result.total.toFixed(1)} kgCO2e`,
     `good ${result.wo.good_units}`, `DQR ${result.rating}`, `alloc spread ${result.spreadPct.toFixed(0)}%`,
-    '', '', '', '']
+    `biogenic carbon stored ${result.biogenic.toFixed(1)} kgCO2 (not netted)`, `declared unit: ${DECLARED_UNIT}`, '', '']
   return [header, ...rows, summary].map((r) => r.map(esc).join(',')).join('\n') + '\n'
 }

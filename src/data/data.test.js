@@ -211,6 +211,11 @@ test('mass balance and circularity', () => {
     // the same input mass drives the materials footprint
     assert.ok(Math.abs(c.product / wo.good_units - wo.product.unit_mass_kg) < 1e-6)
     assert.ok(Math.abs(c.eol - c.product * 0.236) < 1e-6, 'MRC end-of-life estimate')
+    assert.ok(Math.abs(c.preConsumer + c.postConsumer - c.recycled) < 1e-6, 'every recycled kg is pre- or post-consumer (ISO 14021)')
+    // biogenic carbon is reported apart: only the coir core carries it (18 kg x 59.4% C x 44/12 per mattress)
+    const r = computeBatch(wo, lca, model.readings)
+    assert.ok(Math.abs(r.biogenic / wo.good_units - (wo.product_id === 'P-COIR' ? 18 * 0.594 * 44 / 12 : 0)) < 1e-6, wo.wo_id)
+    assert.equal(r.lineage.declared_unit, 'One mattress as packed at the factory gate')
   }
 })
 

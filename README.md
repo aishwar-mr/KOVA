@@ -16,7 +16,7 @@ A mattress plant knows its electricity bill but rarely knows what a single batch
 |---|---|
 | **Dashboard** | Factory footprint as Scope 1 + 2 (the GHG Protocol way), with Scope 3 shown apart and never added. Energy by source in kWh, carbon by process stage and by product, filters for machine, shift, job and period. |
 | **Process view** | The route a mattress takes through the plant, machine by machine, with energy and carbon at each step. |
-| **Product LCA** | Per-batch footprint from the bill of materials, factory energy, freight and commute, with a circularity block (recycled and recoverable share). Every factor carries a status tag: Indian, international stand-in or placeholder. |
+| **Product LCA** | Per-batch cradle-to-gate carbon footprint (one mattress at the factory gate) from the bill of materials, metered process energy and allocated site overhead, with a circularity block (pre- and post-consumer recycled content, recoverable share), biogenic carbon reported apart and an end-of-life estimate. Climate change only; not an ISO 14044/14067 conformant study. Every factor carries a status tag: Indian, international stand-in or placeholder. |
 | **Energy audit** | Per process and per batch: energy against a sample benchmark, motor loading, findings with possible causes, and a printable summary. |
 | **Passport** | A public consumer view (flammability, take-back, care and warranty) and a fuller manufacturer view, reached by two QR codes per mattress. The label saves as a PDF; the QR saves as PNG or SVG. My tests decode the QR codes to prove they scan. |
 | **Afterlife tracking (simulated)** | A registry and map of sold units with a tag, last-seen positions, movement alerts, "track now", collected state, and a consent model (see below). |

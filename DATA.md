@@ -128,7 +128,7 @@ These files drive the product footprint and, later, the passport. All synthetic.
 | File | One row per | Columns |
 |---|---|---|
 | `products.csv` | product | product_id, job_id (links to readings), name, hsn_code, unit_mass_kg, unit_price_inr, scrap_rate |
-| `bom.csv` | part | product_id, part, material, mass_kg_per_unit, factor_id (from factors.csv), dqr, recycled_pct (returned material in the input), recoverable_pct (recovered at end of life, MRC recovery rate for the part's class), recovery (route and MRC class). recycled_pct is an estimate |
+| `bom.csv` | part | product_id, part, material, mass_kg_per_unit, factor_id (from factors.csv), dqr, recycled_pct (returned material in the input), recycled_type (pre-consumer or post-consumer, as ISO 14021 separates them), recoverable_pct (recovered at end of life, MRC recovery rate for the part's class), recovery (route and MRC class), biogenic_c_pct (biogenic carbon as % of dry mass). recycled_pct, recycled_type and biogenic_c_pct are estimates |
 | `workorders.csv` | batch (one product, one month) | wo_id, product_id, job_id, month, good_units, scrap_units |
 | `process.csv` | process step | product_id, seq, stage, sub_process, asset_id |
 | `chemicals.csv` | substance in a material | material, stage, chemical, cas, role, amount, basis (pphp = parts per hundred polyol) |
@@ -145,6 +145,9 @@ Work orders are derived from the tagged readings, so each batch reconciles with 
 - **Facility overhead:** that month's compressor, LPG and diesel. Batches first take their share of the month's tagged machine-hours (the rest serves foam sold as blocks), then split it by machine-hours.
 - **Allocation cross-check:** the per-unit figure is also computed by output mass and economic value; a wide spread lowers confidence.
 - **Data quality (DQR):** emission-weighted — primary measured (IoT) < metered < secondary proxy < allocated. Shown A–D.
+- **Declared unit and cut-off:** one mattress as packed at the factory gate. Inbound freight, commuting and water are plant-level Scope 3, not in batches; capital goods are left out; no cut-off threshold has been tested.
+- **Biogenic carbon:** part mass × biogenic_c_pct × 44/12, reported beside the footprint and never subtracted (rubberised coir: 70% coir at an assumed 47% C, 30% natural rubber at 88% C).
+- **Conformance:** climate change only, declared unit, no critical review. It follows ISO 14044 on allocation and reproducibility but is not a conformant ISO 14044 or ISO 14067 study, so it must not support public comparative claims. Passport recoverability is worded "where mattress recycling exists" because India has no collection network (ISO 14021 limits recyclability claims).
 - **Lineage:** each batch records the readings used, factor versions and a SHA-256 fingerprint of those inputs, so a report is reproducible.
 
 ### Still needs a backend or licence (deferred)

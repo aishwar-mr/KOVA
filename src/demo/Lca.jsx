@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { auditCsv, circularity, computeBatch, fingerprint } from '../lca/engine.js'
+import { auditCsv, circularity, computeBatch, CUT_OFF, DECLARED_UNIT, fingerprint } from '../lca/engine.js'
 import { month, n0, n1 } from './format.js'
 import { useLimit } from './ShowMore.jsx'
 
@@ -96,11 +96,11 @@ function Detail({ result, lca }) {
           <div key={label}><p className="muted">{label}</p><p>{value}</p></div>
         ))}
       </div>
-      <p className="muted">Input = product + factory scrap. Returned material is recycled content in the input; virgin material is the rest ({n0(flow.virgin)} kg). A recycler could recover about <b>{flow.recoverablePct.toFixed(0)}%</b> of the product's mass at end of life ({(flow.recoverable / result.wo.good_units).toFixed(2)} kg per mattress, MRC California recovery rates). Recycling it would add about <b>{(flow.eol / result.wo.good_units).toFixed(1)} kgCO₂e</b> per mattress (Scope 3 end-of-life estimate, MRC 2023 LCA, an international stand-in; not in the cradle-to-gate figure).</p>
+      <p className="muted">Input = product + factory scrap. Returned material is recycled content in the input ({n0(flow.preConsumer)} kg pre-consumer, {n0(flow.postConsumer)} kg post-consumer); virgin material is the rest ({n0(flow.virgin)} kg). A recycler could recover about <b>{flow.recoverablePct.toFixed(0)}%</b> of the product's mass at end of life ({(flow.recoverable / result.wo.good_units).toFixed(2)} kg per mattress, MRC California recovery rates). Recycling it would add about <b>{(flow.eol / result.wo.good_units).toFixed(1)} kgCO₂e</b> per mattress (Scope 3 end-of-life estimate, MRC 2023 LCA, an international stand-in; not in the cradle-to-gate figure).</p>
       <div className="scroll"><table>
         <thead><tr>{['Part', 'Per mattress', 'Recycled content', 'Recoverable', 'Recovery route'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{flow.lines.map((l) => (
-          <tr key={l.part}><th scope="row">{l.part}</th><td>{(l.product / result.wo.good_units).toFixed(2)} kg</td><td>{l.recycled_pct}%</td><td>{l.recoverable_pct}%</td><td>{l.recovery}</td></tr>
+          <tr key={l.part}><th scope="row">{l.part}</th><td>{(l.product / result.wo.good_units).toFixed(2)} kg</td><td>{l.recycled_pct ? `${l.recycled_pct}% ${l.recycled_type}` : '0%'}</td><td>{l.recoverable_pct}%</td><td>{l.recovery}</td></tr>
         ))}</tbody>
       </table></div>
 
@@ -118,6 +118,10 @@ function Detail({ result, lca }) {
       <h3>Lineage <span className={`dqr d${result.rating}`}>Data quality {result.rating}</span></h3>
       <dl className="lin">
         <dt>Boundary</dt><dd>Cradle-to-gate (materials + process + facility overhead)</dd>
+        <dt>Declared unit</dt><dd>{DECLARED_UNIT}</dd>
+        <dt>Cut-off</dt><dd>{CUT_OFF}</dd>
+        <dt>Biogenic carbon</dt><dd>{result.biogenic ? `${(result.biogenic / result.wo.good_units).toFixed(1)} kgCO₂ per mattress held in natural fibre and rubber; reported apart, not subtracted` : 'None in this product'}</dd>
+        <dt>Conformance</dt><dd>Climate change only. Follows ISO 14044 on allocation and reproducibility, but is not an ISO 14044 or ISO 14067 conformant study (declared unit, no critical review); not for public comparisons.</dd>
         <dt>Allocation</dt><dd>Facility overhead by machine-hours</dd>
         <dt>Emission factors</dt><dd>{result.lineage.factors.map((f) => `${f}`).join(', ')}</dd>
         <dt>Readings used</dt><dd>{result.lineage.reading_refs.length} tagged readings</dd>

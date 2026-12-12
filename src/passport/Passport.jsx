@@ -78,7 +78,7 @@ export default function Passport({ data, lca, serial: initial, units, tags = [],
         <h4>Process route applied</h4>
         <ol className="history">{steps.map((s) => <li key={s.seq}><span>{s.stage}<small>{s.sub_process}</small></span><b>{s.asset_id}</b></li>)}</ol>
         <h4>Materials and recovery</h4>
-        <ul className="history">{parts.map((b) => <li key={b.part}><span>{b.part}<small>{b.material} · {b.recovery}</small></span><b>{n0(b.recycled_pct)}% recycled · {n0(b.recoverable_pct)}% recoverable</b></li>)}</ul>
+        <ul className="history">{parts.map((b) => <li key={b.part}><span>{b.part}<small>{b.material} · {b.recovery}</small></span><b>{n0(b.recycled_pct)}% recycled{Number(b.recycled_pct) ? ` (${b.recycled_type})` : ''} · {n0(b.recoverable_pct)}% recoverable where recycled</b></li>)}</ul>
         <h4>Dyes and chemicals</h4>
         <ul className="history">{chemicalsFor(lca.chemicals, parts, steps).map((c) => <li key={c.material + c.stage + c.chemical}><span>{c.chemical}<small>{c.material} · {c.stage} · CAS {c.cas}</small></span><b>{c.amount} {c.basis}</b></li>)}</ul></div>
     </>

@@ -66,6 +66,13 @@ const bom = [
   ['P-FOAM', 'Packaging', 'LDPE film', 0.8, 'ldpe', 0, 0, 'Removed at delivery'],
 ].map(([product_id, part, material, mass_kg_per_unit, factor_id, recycled_pct, recoverable_pct, recovery]) =>
   ({ product_id, part, material, mass_kg_per_unit, factor_id, dqr: 'secondary', recycled_pct, recoverable_pct, recovery }))
+// recycled_type: ISO 14021 counts pre- and post-consumer recycled material separately (sample assumptions:
+// scrap-based steel wire and bottle-PET wadding are post-consumer, rebonded factory trim foam is pre-consumer).
+// biogenic_c_pct: biogenic carbon as % of the part's dry mass, reported apart from the footprint. Rubberised coir =
+// 70% coir fibre at an assumed 47% carbon + 30% natural rubber at 88% carbon (C5H8, by formula).
+const RECYCLED_TYPE = { steel_wire: 'post-consumer', pu_foam: 'pre-consumer', polyester_fibre: 'post-consumer' }
+const BIOGENIC_C = { coir: 59.4 }
+for (const b of bom) Object.assign(b, { recycled_type: b.recycled_pct ? RECYCLED_TYPE[b.factor_id] : '', biogenic_c_pct: BIOGENIC_C[b.factor_id] ?? 0 })
 for (const p of products) p.unit_mass_kg = round(bom.filter((b) => b.product_id === p.product_id).reduce((a, b) => a + b.mass_kg_per_unit, 0), 2)
 
 // recycled_pct: share of the input that is returned (recycled) material, an estimate. recoverable_pct: share of the part
@@ -218,7 +225,7 @@ csv('plant.csv', ['month', 'revenue_inr_lakh', 'main_meter_kwh', 'solar_kwh'], m
 csv('readings.csv', COLUMNS, readings)
 csv('pending.csv', ['id', 'submitted_by', 'submitted_at', ...COLUMNS], pending)
 csv('products.csv', ['product_id', 'job_id', 'name', 'hsn_code', 'unit_mass_kg', 'unit_price_inr', 'scrap_rate'], quoted(products, 'name'))
-csv('bom.csv', ['product_id', 'part', 'material', 'mass_kg_per_unit', 'factor_id', 'dqr', 'recycled_pct', 'recoverable_pct', 'recovery'], quoted(bom, 'material'))
+csv('bom.csv', ['product_id', 'part', 'material', 'mass_kg_per_unit', 'factor_id', 'dqr', 'recycled_pct', 'recycled_type', 'recoverable_pct', 'recovery', 'biogenic_c_pct'], quoted(bom, 'material'))
 csv('chemicals.csv', ['material', 'stage', 'chemical', 'cas', 'role', 'amount', 'basis'], quoted(chemicals, 'stage', 'chemical', 'role'))
 // Per-product passport facts. Ticking GSM/weave and recoverable mass come from the BOM; certificates are fictitious.
 const passport = products.map((p, i) => {
@@ -234,7 +241,7 @@ const passport = products.map((p, i) => {
     warranty_years: [10, 7, 8][i], expected_life_years: [10, 8, 9][i],
     epr_status: 'Voluntary take-back programme run by the maker',
     take_back: 'Contact the seller to book a collection when the mattress reaches end of life; the plant takes it back for dismantling',
-    recyclability: `${Math.round((rec / mass) * 100)}% of mass recoverable (estimate)`, buyback_note: 'Buyback value to be agreed at collection',
+    recyclability: `Up to ${Math.round((rec / mass) * 100)}% of mass recoverable where mattress recycling exists (estimate from California recovery rates; no collection network in India yet)`, buyback_note: 'Buyback value to be agreed at collection',
     provenance_cluster: 'Maharashtra, India' }
 })
 csv('process.csv', ['product_id', 'seq', 'stage', 'sub_process', 'asset_id'], quoted(process_, 'sub_process'))
