@@ -1,5 +1,5 @@
 id,submitted_by,submitted_at,date,shift,asset_id,job_id,activity_type,quantity,unit,output_qty,run_hours,source,ref
-1,S. Iyer,2026-03-31 10:20,2026-03-31,A,FOM-01,MAT-CF,electricity,87.4,kWh,369.5,6.7,manual,P-1
-2,R. Nandkumar,2026-03-31 11:20,2026-03-31,B,SPR-04,MAT-PS,electricity,74.3,kWh,10587.2,5.8,manual,P-2
-3,A. Khan,2026-03-31 12:20,2026-03-31,C,QLT-05,MAT-PS,electricity,66.5,kWh,187.3,7.5,manual,P-3
-4,M. Deshpande,2026-03-31 13:20,2026-03-31,A,TAP-07,MAT-CF,electricity,25.4,kWh,39.4,7.1,manual,P-4
+1,S. Iyer,2026-03-31 10:20,2026-03-31,A,FOM-01,FOAM-BLK,electricity,262.1,kWh,8143.3,6.7,manual,P-1
+2,R. Nandkumar,2026-03-31 11:20,2026-03-31,B,SPR-04,MAT-PS,electricity,121.6,kWh,26428.8,5.8,manual,P-2
+3,A. Khan,2026-03-31 12:20,2026-03-31,C,QLT-05,MAT-PS,electricity,110.8,kWh,468.3,7.5,manual,P-3
+4,M. Deshpande,2026-03-31 13:20,2026-03-31,A,TAP-07,MAT-CF,electricity,44.4,kWh,98.6,7.1,manual,P-4

@@ -1,5 +1,5 @@
 date,shift,asset_id,job_id,activity_type,quantity,unit,output_qty,run_hours,source,ref
-2026-03-29,A,FOM-01,MAT-FO,electricity,80.3,kWh,322.5,7.5,,M-FOM-01-2026-03-29-A
-2026-03-29,A,FOM-02,MAT-FO,electricity,55.3,kWh,355.4,7.2,,M-FOM-02-2026-03-29-A
-2026-03-29,A,CUT-03,MAT-FO,electricity,45,kWh,358.3,5.8,,M-CUT-03-2026-03-29-A
-2026-03-29,A,SPR-04,MAT-PS,electricity,79.2,kWh,11597.5,6.9,,M-SPR-04-2026-03-29-A
+2026-03-29,A,FOM-01,FOAM-BLK,electricity,259.5,kWh,8007.9,6.5,,M-FOM-01-2026-03-29-A
+2026-03-29,A,FOM-02,FOAM-BLK,electricity,112.5,kWh,6863.8,7.1,,M-FOM-02-2026-03-29-A
+2026-03-29,A,CUT-03,FOAM-BLK,electricity,128.9,kWh,1027.8,6.1,,M-CUT-03-2026-03-29-A
+2026-03-29,A,SPR-04,MAT-PS,electricity,116.6,kWh,25265.4,6.2,,M-SPR-04-2026-03-29-A

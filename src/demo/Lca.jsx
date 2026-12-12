@@ -96,7 +96,7 @@ function Detail({ result, lca }) {
           <div key={label}><p className="muted">{label}</p><p>{value}</p></div>
         ))}
       </div>
-      <p className="muted">Input = product + factory scrap. Returned material is recycled content in the input; virgin material is the rest ({n0(flow.virgin)} kg). A recycler could recover about <b>{flow.recoverablePct.toFixed(0)}%</b> of the product's mass at end of life ({(flow.recoverable / result.wo.good_units).toFixed(2)} kg per mattress).</p>
+      <p className="muted">Input = product + factory scrap. Returned material is recycled content in the input; virgin material is the rest ({n0(flow.virgin)} kg). A recycler could recover about <b>{flow.recoverablePct.toFixed(0)}%</b> of the product's mass at end of life ({(flow.recoverable / result.wo.good_units).toFixed(2)} kg per mattress, MRC California recovery rates). Recycling it would add about <b>{(flow.eol / result.wo.good_units).toFixed(1)} kgCO₂e</b> per mattress (Scope 3 end-of-life estimate, MRC 2023 LCA, an international stand-in; not in the cradle-to-gate figure).</p>
       <div className="scroll"><table>
         <thead><tr>{['Part', 'Per mattress', 'Recycled content', 'Recoverable', 'Recovery route'].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{flow.lines.map((l) => (

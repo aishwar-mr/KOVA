@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import { Plot, Trend } from './charts.jsx'
+import { Plot, stacked, Trend } from './charts.jsx'
 import { SCOPE_COLORS } from './config.js'
-import { day, n1 } from './format.js'
-import { breakdown, summary } from './logic.js'
+import { day, month, n0, n1 } from './format.js'
+import { breakdown, facility, SHEELA, summary } from './logic.js'
 import { useLimit } from './ShowMore.jsx'
 
 const ABOUT = ['Direct: fuel burned on site', 'Indirect: purchased electricity', 'Estimate, not added to Scope 1 + 2: materials, freight, commute']
@@ -32,7 +32,44 @@ export default function Esg({ data, model, filters }) {
         </section>
         <section className="card"><h2>Scope 1 and 2 trend</h2><p className="muted">tCO₂e per month</p><Trend trend={s.trend} /></section>
       </div>
+      <Facility data={data} model={model} />
     </>
+  )
+}
+
+// BRSR Core energy and emissions from the main meters, against Sheela Foam's published figures. Always the financial year.
+const BRSR = [
+  ['Renewable electricity (GJ)', 'renewable', n0], ['Grid electricity (GJ)', 'grid', n0], ['Fuel (GJ)', 'fuel', n0], ['Total energy (GJ)', 'total', n0],
+  ['Energy per ₹ crore turnover (GJ)', 'gjPerCrore', n1], ['Energy per t foam (GJ)', 'gjPerTonne', (v) => v.toFixed(2)],
+  ['Scope 1 (tCO₂e)', 's1', n0], ['Scope 2, grid import (tCO₂e)', 's2', n0],
+  ['Scope 1 + 2 per ₹ crore (tCO₂e)', 'tPerCrore', (v) => v.toFixed(2)], ['Scope 1 + 2 per t foam (tCO₂e)', 'tPerTonne', (v) => v.toFixed(3)],
+  ['Water per t foam (kL)', 'waterPerTonne', (v) => v.toFixed(2)],
+]
+
+function Facility({ data, model }) {
+  const f = useMemo(() => facility(data.rows, model), [data, model])
+  const config = useMemo(() => f && ({ type: 'bar', data: { labels: f.months.map((m) => month(m.month)), datasets: [
+    { label: 'Sub-metered', data: f.months.map((m) => Math.round(m.sub)), backgroundColor: '#0e5e55' },
+    { label: 'Unmetered', data: f.months.map((m) => Math.max(0, Math.round(m.unmetered))), backgroundColor: '#d9a21b' },
+  ] }, options: stacked() }), [f])
+  if (!f) return <section className="card"><h2>Facility (main meter)</h2><p className="muted">No main-meter readings in plant.csv yet.</p></section>
+  const period = `${month(f.months[0].month)} to ${month(f.months.at(-1).month)}`
+  return (
+    <div className="two">
+      <section className="card" aria-labelledby="brsr">
+        <h2 id="brsr">BRSR Core summary</h2>
+        <p className="muted">{period} · {n0(f.foam)} t foam · ₹{n0(f.crore)} crore. Sheela Foam: FY 2024-25 BRSR, whole company (10 plants), as published.</p>
+        <div className="scroll"><table data-testid="brsr">
+          <thead><tr><th scope="col">Indicator</th><th scope="col">This plant</th><th scope="col">Sheela Foam</th></tr></thead>
+          <tbody>{BRSR.map(([label, key, fmt]) => <tr key={key}><th scope="row">{label}</th><td>{f[key] === null ? 'n/a' : fmt(f[key])}</td><td>{fmt(SHEELA[key])}</td></tr>)}</tbody>
+        </table></div>
+      </section>
+      <section className="card" aria-labelledby="meters">
+        <h2 id="meters">Main meter and sub-meters</h2>
+        <p className="muted">Plant electricity = grid main meter + own solar. The machine sub-meters explain <b data-testid="explained">{Math.round(f.explained * 100)}%</b>; the rest is lighting, offices, losses and missed readings. The footprint above charges each sub-metered kWh at the grid factor; the BRSR figure charges only grid import.</p>
+        <Plot config={config} label={`Monthly plant electricity, kWh: ${f.months.map((m) => `${month(m.month)} ${n0(m.sub)} sub-metered, ${n0(m.unmetered)} unmetered`).join('; ')}`} />
+      </section>
+    </div>
   )
 }
 

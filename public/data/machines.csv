@@ -1,11 +1,11 @@
 asset_id,name,type,activity_type,output_unit,benchmark_per_unit,color,rated_kw
-FOM-01,Slabstock foam pouring line,Foaming,electricity,kg foam,0.216,#0e5e55,15
-FOM-02,Foam curing exhaust and scrubber,Foaming,electricity,kg foam,0.134,#c4122f,18
-CUT-03,CNC foam contour cutter,Cutting,electricity,m2,0.115,#d9a21b,11
-SPR-04,Pocket spring coiler,Spring unit,electricity,springs,0.00598,#7b4b94,13
-QLT-05,Multi-needle quilting machine,Quilting,electricity,m2,0.258,#2f6fb0,15
-ADH-06,Adhesive spray and lamination,Assembly,electricity,units,0.682,#8a4b08,5.5
-TAP-07,Tape edge machine,Closing,electricity,units,0.633,#3f8f84,7.5
-PCK-08,Compression and roll packing,Packing,electricity,pcs,0.849,#a3162b,7.5
-CMP-09,Screw air compressor,Utilities,electricity,m3,0.0966,#5a6b78,37
-OVN-10,Gas-fired thermobond wadding oven,Wadding,png,kg wadding,0.237,#b8860b,
+FOM-01,Slabstock foam pouring line,Foaming,electricity,kg foam,0.0294,#0e5e55,45
+FOM-02,Foam curing exhaust and scrubber,Foaming,electricity,kg foam,0.0137,#c4122f,40
+CUT-03,CNC foam slicer and contour cutter,Cutting,electricity,m2,0.118,#d9a21b,30
+SPR-04,Pocket spring coiler,Spring unit,electricity,springs,0.00392,#7b4b94,22
+QLT-05,Multi-needle quilting machine,Quilting,electricity,m2,0.172,#2f6fb0,25
+ADH-06,Adhesive spray and lamination,Assembly,electricity,units,0.496,#8a4b08,10
+TAP-07,Tape edge machine,Closing,electricity,units,0.443,#3f8f84,13
+PCK-08,Compression and roll packing,Packing,electricity,pcs,0.607,#a3162b,13
+CMP-09,Screw air compressor,Utilities,electricity,m3,0.0941,#5a6b78,55
+OVN-10,Gas-fired thermobond wadding oven,Wadding,png,kg wadding,0.0273,#b8860b,

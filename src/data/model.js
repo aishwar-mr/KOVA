@@ -16,7 +16,9 @@ export function buildModel(texts) {
   const queued = strict(t.pending, readings)
   const pending = t.pending.map((p, i) => ({ id: p.id, by: p.submitted_by, at: p.submitted_at, row: queued[i] }))
   const revenue = Object.fromEntries(t.plant.map((p) => [p.month, Number(p.revenue_inr_lakh)]))
-  return { machines, factors, jobs: t.jobs, revenue, readings, pending }
+  // Main meters are optional columns: months without both readings are left out of the facility view.
+  const meters = Object.fromEntries(t.plant.filter((p) => p.main_meter_kwh && p.solar_kwh).map((p) => [p.month, { grid: Number(p.main_meter_kwh), solar: Number(p.solar_kwh) }]))
+  return { machines, factors, jobs: t.jobs, revenue, meters, readings, pending }
 }
 
 export async function loadModel(base) {

@@ -11,21 +11,23 @@ const round = (x, d = 1) => Number(x.toFixed(d))
 const csv = (file, header, rows) =>
   writeFileSync(`public/data/${file}`, [header, ...rows.map((r) => header.map((h) => r[h] ?? ''))].map((r) => r.join(',')).join('\n') + '\n')
 
-// A fictitious mattress plant, about 3,000 queen mattresses a month. Levels are engineering estimates, see DATA.md.
+// A fictitious foam and mattress plant sized like the average Sheela Foam plant (BRSR FY 2024-25: 66,158 t foam
+// from 10 plants, 0.60 GJ per t foam, 15% renewable electricity, 6.5% fuel). About 550 t foam a month, most sold
+// as blocks and sheets, and 7,500 queen mattresses. Machine levels are engineering estimates, see DATA.md.
 // monthly = typical energy per month; volume = output per month; achieved = benchmark / actual energy per unit
 // rated_kw: installed motor load, a sample estimate. Gas ovens have none.
-const ratedKw = { 'FOM-01': 15, 'FOM-02': 18, 'CUT-03': 11, 'SPR-04': 13, 'QLT-05': 15, 'ADH-06': 5.5, 'TAP-07': 7.5, 'PCK-08': 7.5, 'CMP-09': 37 }
+const ratedKw = { 'FOM-01': 45, 'FOM-02': 40, 'CUT-03': 30, 'SPR-04': 22, 'QLT-05': 25, 'ADH-06': 10, 'TAP-07': 13, 'PCK-08': 13, 'CMP-09': 55 }
 const machines = [
-  ['FOM-01', 'Slabstock foam pouring line', 'Foaming', 'electricity', 'kg foam', 6000, 25000, 0.9, '#0e5e55'],
-  ['FOM-02', 'Foam curing exhaust and scrubber', 'Foaming', 'electricity', 'kg foam', 4000, 25000, 0.84, '#c4122f'],
-  ['CUT-03', 'CNC foam contour cutter', 'Cutting', 'electricity', 'm2', 3500, 28000, 0.92, '#d9a21b'],
-  ['SPR-04', 'Pocket spring coiler', 'Spring unit', 'electricity', 'springs', 5500, 800000, 0.87, '#7b4b94'],
-  ['QLT-05', 'Multi-needle quilting machine', 'Quilting', 'electricity', 'm2', 6000, 20000, 0.86, '#2f6fb0'],
-  ['ADH-06', 'Adhesive spray and lamination', 'Assembly', 'electricity', 'units', 2200, 3000, 0.93, '#8a4b08'],
-  ['TAP-07', 'Tape edge machine', 'Closing', 'electricity', 'units', 2000, 3000, 0.95, '#3f8f84'],
-  ['PCK-08', 'Compression and roll packing', 'Packing', 'electricity', 'pcs', 2800, 3000, 0.91, '#a3162b'],
-  ['CMP-09', 'Screw air compressor', 'Utilities', 'electricity', 'm3', 7000, 58000, 0.8, '#5a6b78'],
-  ['OVN-10', 'Gas-fired thermobond wadding oven', 'Wadding', 'png', 'kg wadding', 5200, 18000, 0.82, '#b8860b'],
+  ['FOM-01', 'Slabstock foam pouring line', 'Foaming', 'electricity', 'kg foam', 18000, 551000, 0.9, '#0e5e55'],
+  ['FOM-02', 'Foam curing exhaust and scrubber', 'Foaming', 'electricity', 'kg foam', 9000, 551000, 0.84, '#c4122f'],
+  ['CUT-03', 'CNC foam slicer and contour cutter', 'Cutting', 'electricity', 'm2', 9000, 70000, 0.92, '#d9a21b'],
+  ['SPR-04', 'Pocket spring coiler', 'Spring unit', 'electricity', 'springs', 9000, 2000000, 0.87, '#7b4b94'],
+  ['QLT-05', 'Multi-needle quilting machine', 'Quilting', 'electricity', 'm2', 10000, 50000, 0.86, '#2f6fb0'],
+  ['ADH-06', 'Adhesive spray and lamination', 'Assembly', 'electricity', 'units', 4000, 7500, 0.93, '#8a4b08'],
+  ['TAP-07', 'Tape edge machine', 'Closing', 'electricity', 'units', 3500, 7500, 0.95, '#3f8f84'],
+  ['PCK-08', 'Compression and roll packing', 'Packing', 'electricity', 'pcs', 5000, 7500, 0.91, '#a3162b'],
+  ['CMP-09', 'Screw air compressor', 'Utilities', 'electricity', 'm3', 10000, 85000, 0.8, '#5a6b78'],
+  ['OVN-10', 'Gas-fired thermobond wadding oven', 'Wadding', 'png', 'kg wadding', 300, 9000, 0.82, '#b8860b'],
 ].map(([asset_id, name, type, activity_type, output_unit, monthly, volume, achieved, color]) =>
   ({ asset_id, name, type, activity_type, output_unit, benchmark_per_unit: Number(((monthly * achieved) / volume).toPrecision(3)), color, monthly, achieved, rated_kw: ratedKw[asset_id] }))
 
@@ -34,37 +36,41 @@ const products = [
   { product_id: 'P-COIR', job_id: 'MAT-CF', name: 'Rubberised coir and foam mattress, queen 5 in', hsn_code: '9404 29', unit_price_inr: 9800, scrap_rate: 0.04 },
   { product_id: 'P-FOAM', job_id: 'MAT-FO', name: 'Orthopaedic memory foam mattress, queen 6 in', hsn_code: '9404 21', unit_price_inr: 15200, scrap_rate: 0.08 },
 ]
-const jobs = products.map((p) => ({ job_id: p.job_id, description: p.name }))
+// Foam sold as blocks and sheets has a job but no product: it is not a mattress batch.
+const FOAM_JOB = 'FOAM-BLK'
+const jobs = [...products.map((p) => ({ job_id: p.job_id, description: p.name })), { job_id: FOAM_JOB, description: 'PU foam blocks and sheets for sale' }]
 
 // Queen 1.98 x 1.52 m (3.01 m2). Mass per finished unit = area x thickness x density, or area x GSM.
 const bom = [
-  ['P-SPRING', 'Pocket spring unit', 'Tempered high-carbon steel wire, 2.0 mm', 14, 'steel_wire', 25, 95, 'Steel scrap recycling'],
-  ['P-SPRING', 'Spring pockets', 'Polypropylene spunbond nonwoven, 70 GSM', 1.1, 'nonwoven', 0, 0, 'Energy recovery'],
-  ['P-SPRING', 'Insulator pads', 'Needle-punched polyester felt, 300 GSM x 2', 1.8, 'polyester_fibre', 0, 60, 'Fibre shredding'],
-  ['P-SPRING', 'Comfort layer', 'HR PU foam, 40 kg/m3, 40 mm', 4.8, 'pu_foam', 0, 70, 'Rebonded foam'],
-  ['P-SPRING', 'Edge support', 'PU foam, 32 kg/m3', 1.5, 'pu_foam', 10, 70, 'Rebonded foam'],
-  ['P-SPRING', 'Ticking', 'Knitted polyester jacquard, 300 GSM, FR finish', 2.5, 'ticking', 0, 40, 'Textile recycling'],
-  ['P-SPRING', 'Quilt fill', 'Thermobonded polyester wadding, 200 GSM x 2', 1.2, 'polyester_fibre', 30, 60, 'Fibre shredding'],
-  ['P-SPRING', 'Adhesive', 'Water-based polychloroprene adhesive', 0.45, 'adhesive', 0, 0, 'Not separable'],
-  ['P-SPRING', 'Packaging', 'LDPE film', 0.8, 'ldpe', 0, 0, 'Packaging collection'],
-  ['P-COIR', 'Core', 'Rubberised coir sheet, 80 kg/m3, 75 mm', 18, 'coir', 0, 50, 'Composite board or fuel'],
-  ['P-COIR', 'Support layer', 'PU foam, 32 kg/m3, 25 mm', 2.4, 'pu_foam', 0, 70, 'Rebonded foam'],
-  ['P-COIR', 'Comfort layer', 'Supersoft PU foam, 22 kg/m3, 25 mm', 1.65, 'pu_foam', 0, 70, 'Rebonded foam'],
-  ['P-COIR', 'Ticking', 'Woven polyester damask, 220 GSM, FR finish', 1.85, 'ticking', 0, 40, 'Textile recycling'],
-  ['P-COIR', 'Quilt fill', 'Thermobonded polyester wadding, 150 GSM x 2', 0.9, 'polyester_fibre', 30, 60, 'Fibre shredding'],
-  ['P-COIR', 'Adhesive', 'Water-based polychloroprene adhesive', 0.35, 'adhesive', 0, 0, 'Not separable'],
-  ['P-COIR', 'Packaging', 'LDPE film', 0.7, 'ldpe', 0, 0, 'Packaging collection'],
-  ['P-FOAM', 'Base', 'HR PU foam, 40 kg/m3, 100 mm', 12, 'pu_foam', 0, 70, 'Rebonded foam'],
-  ['P-FOAM', 'Comfort layer', 'Memory PU foam, 50 kg/m3, 50 mm', 7.5, 'pu_foam', 0, 70, 'Rebonded foam'],
-  ['P-FOAM', 'Ticking', 'Knitted polyester, 300 GSM, FR finish', 2.5, 'ticking', 0, 40, 'Textile recycling'],
-  ['P-FOAM', 'Quilt fill', 'Thermobonded polyester wadding, 200 GSM x 2', 1.2, 'polyester_fibre', 30, 60, 'Fibre shredding'],
-  ['P-FOAM', 'Adhesive', 'Water-based polychloroprene adhesive', 0.3, 'adhesive', 0, 0, 'Not separable'],
-  ['P-FOAM', 'Packaging', 'LDPE film', 0.8, 'ldpe', 0, 0, 'Packaging collection'],
+  ['P-SPRING', 'Pocket spring unit', 'Tempered high-carbon steel wire, 2.0 mm', 14, 'steel_wire', 25, 99.8, 'Steel scrap (MRC: steel)'],
+  ['P-SPRING', 'Spring pockets', 'Polypropylene spunbond nonwoven, 70 GSM', 1.1, 'nonwoven', 0, 6.5, 'Fibre recovery (MRC: other fibre)'],
+  ['P-SPRING', 'Insulator pads', 'Needle-punched polyester felt, 300 GSM x 2', 1.8, 'polyester_fibre', 0, 9.7, 'Shoddy (MRC: felt/shoddy)'],
+  ['P-SPRING', 'Comfort layer', 'HR PU foam, 40 kg/m3, 40 mm', 4.8, 'pu_foam', 0, 79.2, 'Rebonded foam (MRC: foam)'],
+  ['P-SPRING', 'Edge support', 'PU foam, 32 kg/m3', 1.5, 'pu_foam', 10, 79.2, 'Rebonded foam (MRC: foam)'],
+  ['P-SPRING', 'Ticking', 'Knitted polyester jacquard, 300 GSM, FR finish', 2.5, 'ticking', 0, 70.2, 'Quilt panel recovery (MRC: quilt and toppers)'],
+  ['P-SPRING', 'Quilt fill', 'Thermobonded polyester wadding, 200 GSM x 2', 1.2, 'polyester_fibre', 30, 70.2, 'Quilt panel recovery (MRC: quilt and toppers)'],
+  ['P-SPRING', 'Adhesive', 'Water-based polychloroprene adhesive', 0.45, 'adhesive', 0, 0, 'Not separable (MRC: non-recoverable)'],
+  ['P-SPRING', 'Packaging', 'LDPE film', 0.8, 'ldpe', 0, 0, 'Removed at delivery'],
+  ['P-COIR', 'Core', 'Rubberised coir sheet, 80 kg/m3, 75 mm', 18, 'coir', 0, 6.5, 'No MRC class for coir: other fibre rate used'],
+  ['P-COIR', 'Support layer', 'PU foam, 32 kg/m3, 25 mm', 2.4, 'pu_foam', 0, 79.2, 'Rebonded foam (MRC: foam)'],
+  ['P-COIR', 'Comfort layer', 'Supersoft PU foam, 22 kg/m3, 25 mm', 1.65, 'pu_foam', 0, 79.2, 'Rebonded foam (MRC: foam)'],
+  ['P-COIR', 'Ticking', 'Woven polyester damask, 220 GSM, FR finish', 1.85, 'ticking', 0, 70.2, 'Quilt panel recovery (MRC: quilt and toppers)'],
+  ['P-COIR', 'Quilt fill', 'Thermobonded polyester wadding, 150 GSM x 2', 0.9, 'polyester_fibre', 30, 70.2, 'Quilt panel recovery (MRC: quilt and toppers)'],
+  ['P-COIR', 'Adhesive', 'Water-based polychloroprene adhesive', 0.35, 'adhesive', 0, 0, 'Not separable (MRC: non-recoverable)'],
+  ['P-COIR', 'Packaging', 'LDPE film', 0.7, 'ldpe', 0, 0, 'Removed at delivery'],
+  ['P-FOAM', 'Base', 'HR PU foam, 40 kg/m3, 100 mm', 12, 'pu_foam', 0, 79.2, 'Rebonded foam (MRC: foam)'],
+  ['P-FOAM', 'Comfort layer', 'Memory PU foam, 50 kg/m3, 50 mm', 7.5, 'pu_foam', 0, 79.2, 'Rebonded foam (MRC: foam)'],
+  ['P-FOAM', 'Ticking', 'Knitted polyester, 300 GSM, FR finish', 2.5, 'ticking', 0, 70.2, 'Quilt panel recovery (MRC: quilt and toppers)'],
+  ['P-FOAM', 'Quilt fill', 'Thermobonded polyester wadding, 200 GSM x 2', 1.2, 'polyester_fibre', 30, 70.2, 'Quilt panel recovery (MRC: quilt and toppers)'],
+  ['P-FOAM', 'Adhesive', 'Water-based polychloroprene adhesive', 0.3, 'adhesive', 0, 0, 'Not separable (MRC: non-recoverable)'],
+  ['P-FOAM', 'Packaging', 'LDPE film', 0.8, 'ldpe', 0, 0, 'Removed at delivery'],
 ].map(([product_id, part, material, mass_kg_per_unit, factor_id, recycled_pct, recoverable_pct, recovery]) =>
   ({ product_id, part, material, mass_kg_per_unit, factor_id, dqr: 'secondary', recycled_pct, recoverable_pct, recovery }))
 for (const p of products) p.unit_mass_kg = round(bom.filter((b) => b.product_id === p.product_id).reduce((a, b) => a + b.mass_kg_per_unit, 0), 2)
 
-// recycled_pct: share of the input that is returned (recycled) material; recoverable_pct: share of the part a recycler can recover at end of life. Both are estimates.
+// recycled_pct: share of the input that is returned (recycled) material, an estimate. recoverable_pct: share of the part
+// recovered at end of life, from MRC's recovery rates (Mattress Recycling Council California LCA 2023, Table 2.3),
+// an international stand-in until Indian dismantling data exist.
 // Chemistry for the passport and recycler record. Describes materials already counted in the BOM: never add it to footprints.
 const chemicals = [
   ['PU foam', 'Foaming', 'Polyether polyol (triol, MW 3000)', '9082-00-2', 'Backbone polymer', 100, 'pphp'],
@@ -106,12 +112,14 @@ const factors = [
   ['ldpe', 'LDPE packaging film', 'kg', 3, 2.5, 'placeholder-1', 'placeholder', 'Not sourced: replace'],
   ['freight_road', 'Inbound road freight', 'tkm', 3, 0.1, 'placeholder-1', 'placeholder', 'Not sourced: replace'],
   ['commute', 'Employee commute', 'pkm', 3, 0.1, 'placeholder-1', 'placeholder', 'Not sourced: replace'],
+  ['eol_recycling', 'End-of-life recycling of sold mattresses', 'kg', 3, 0.236, 'MRC-LCA-2023', 'secondary', 'International stand-in: MRC California 2023 LCA, baseline incurred 0.236 t per t recycled (0.915 t displaced is not netted)'],
 ].map(([activity_type, label, unit, scope, kgco2e_per_unit, version, status, source]) => ({ activity_type, label, unit, scope, kgco2e_per_unit, version, status, source }))
 // Energy content per unit, so fuels can be compared in kWh: electricity 1; gas 36 MJ per SCM; diesel 43 GJ/t at 0.832 kg/L; LPG 47.3 MJ/kg (IPCC 2006 net calorific values).
 const kwh = { electricity: 1, png: 10, diesel: 9.94, lpg: 13.14 }
 for (const f of factors) f.kwh_per_unit = kwh[f.activity_type] ?? ''
 const unitOf = Object.fromEntries(factors.map((f) => [f.activity_type, f.unit]))
-const plantMonthly = { lpg: 320, diesel: 900, water: 620, freight_road: 62000, commute: 90000 }
+// Fuel sized to Sheela's 6.5% share of energy; water to its 0.85 kL per t foam.
+const plantMonthly = { lpg: 80, diesel: 200, water: 470, freight_road: 200000, commute: 160000 }
 
 const SHIFTS = { A: 1.08, B: 1.02, C: 0.9 }
 const dates = []
@@ -127,8 +135,10 @@ function reading(m, date, shift, progress, source) {
   const quantity = (m.monthly / 78) * SHIFTS[shift] * (1.08 - 0.1 * progress) * jitter(0.16)
   const night = m.asset_id === 'QLT-05' && shift === 'C' ? 0.85 : 1
   const output = (quantity * m.achieved * night * jitter(0.08)) / m.benchmark_per_unit
-  // the line makes one product per shift; the coiler only ever makes spring units
-  const job = m.type === 'Utilities' ? '' : m.asset_id === 'SPR-04' ? 'MAT-PS' : jobs[(Number(date.slice(8)) + 'ABC'.indexOf(shift)) % jobs.length].job_id
+  // the line makes one product per shift; the coiler only ever makes spring units; the foam line pours for sale 6 shifts in 7
+  const slot = Number(date.slice(8)) + 'ABC'.indexOf(shift)
+  const foamLine = m.type === 'Foaming' || m.type === 'Cutting'
+  const job = m.type === 'Utilities' ? '' : m.asset_id === 'SPR-04' ? 'MAT-PS' : foamLine && slot % 7 ? FOAM_JOB : products[slot % products.length].job_id
   return { date, shift, asset_id: m.asset_id, job_id: job, activity_type: m.activity_type, quantity: round(quantity),
     unit: unitOf[m.activity_type], output_qty: round(output), run_hours: round(5.5 + random() * 2.3), source,
     ref: `${source === 'iot' ? 'S' : 'M'}-${m.asset_id}-${date}-${shift}` }
@@ -136,11 +146,13 @@ function reading(m, date, shift, progress, source) {
 
 const readings = []
 const pending = []
+const consumed = {} // electricity the machines really drew per month, missing readings included: the main meter sees it all
 dates.forEach((date, i) => {
   const progress = i / (dates.length - 1)
   for (const m of machines) {
     for (const shift of Object.keys(SHIFTS)) {
       const row = reading(m, date, shift, progress, m.activity_type === 'electricity' ? 'iot' : 'manual')
+      if (m.activity_type === 'electricity') consumed[date.slice(0, 7)] = (consumed[date.slice(0, 7)] ?? 0) + row.quantity
       const slot = date === last && pendingSlots.find(([a, s]) => a === m.asset_id && s === shift)
       if (slot) pending.push({ ...row, source: 'manual', ref: `P-${pending.length + 1}`, id: pending.length + 1, submitted_by: slot[2], submitted_at: `${date} 1${pending.length}:20` })
       else if (random() > 0.03) readings.push(row) // ~3% missing, like real sensors
@@ -176,9 +188,15 @@ for (const month of months) {
   for (const wo of workorders.filter((w) => w.month === month)) {
     const p = products.find((x) => x.product_id === wo.product_id)
     for (const b of bom.filter((x) => x.product_id === p.product_id)) kg[b.factor_id] = (kg[b.factor_id] ?? 0) + b.mass_kg_per_unit * (1 + p.scrap_rate) * wo.good_units
+    kg.eol_recycling = (kg.eol_recycling ?? 0) + p.unit_mass_kg * wo.good_units // Scope 3 cat. 12, if every mattress sold were recycled
   }
-  for (const date of days) for (const [activity_type, total] of Object.entries(kg)) {
-    readings.push({ date, asset_id: 'PLANT', activity_type, quantity: round(total / days.length), unit: 'kg', source: 'manual', ref: `M-${activity_type}-${date}` })
+  // Foam chemicals for blocks sold, booked as foam mass and tagged to the foam job so mattress batches never carry them.
+  const blocks = readings.filter((r) => r.asset_id === 'FOM-01' && r.job_id === FOAM_JOB && r.date.startsWith(month)).reduce((a, r) => a + r.output_qty, 0)
+  for (const date of days) {
+    for (const [activity_type, total] of Object.entries(kg)) {
+      readings.push({ date, asset_id: 'PLANT', activity_type, quantity: round(total / days.length), unit: 'kg', source: 'manual', ref: `M-${activity_type}-${date}` })
+    }
+    readings.push({ date, asset_id: 'PLANT', job_id: FOAM_JOB, activity_type: 'pu_foam', quantity: round(blocks / days.length), unit: 'kg', source: 'manual', ref: `M-foam-blocks-${date}` })
   }
 }
 
@@ -189,7 +207,14 @@ const quoted = (rows, ...keys) => rows.map((r) => ({ ...r, ...Object.fromEntries
 csv('machines.csv', ['asset_id', 'name', 'type', 'activity_type', 'output_unit', 'benchmark_per_unit', 'color', 'rated_kw'], machines)
 csv('jobs.csv', ['job_id', 'description'], quoted(jobs, 'description'))
 csv('factors.csv', ['activity_type', 'label', 'unit', 'scope', 'kgco2e_per_unit', 'version', 'status', 'source', 'kwh_per_unit'], quoted(factors, 'label', 'source'))
-csv('plant.csv', ['month', 'revenue_inr_lakh'], months.map((month) => ({ month, revenue_inr_lakh: round(435 * jitter(0.1)) })))
+// Monthly plant figures. Revenue near Sheela's 15.4 GJ per crore. main_meter_kwh = grid import at the utility meter;
+// solar_kwh = rooftop solar used on site. Plant use = both; the machines' sub-meters explain most of it, lighting,
+// offices and losses (about 8,500 kWh a month) and missed readings the rest.
+const SUN = { '04': 1.12, '05': 1.1, '06': 0.92, '07': 0.78, '08': 0.8, '09': 0.92, '10': 1.02, '11': 1.03, '12': 1, '01': 1.04, '02': 1.1, '03': 1.15 }
+csv('plant.csv', ['month', 'revenue_inr_lakh', 'main_meter_kwh', 'solar_kwh'], months.map((month) => {
+  const solar = 14500 * SUN[month.slice(5)] * jitter(0.08)
+  return { month, revenue_inr_lakh: round(2160 * jitter(0.1)), main_meter_kwh: Math.round(consumed[month] + 8500 * jitter(0.1) - solar), solar_kwh: Math.round(solar) }
+}))
 csv('readings.csv', COLUMNS, readings)
 csv('pending.csv', ['id', 'submitted_by', 'submitted_at', ...COLUMNS], pending)
 csv('products.csv', ['product_id', 'job_id', 'name', 'hsn_code', 'unit_mass_kg', 'unit_price_inr', 'scrap_rate'], quoted(products, 'name'))

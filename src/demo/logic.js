@@ -119,9 +119,11 @@ export function breakdown(rows, model, filters) {
   const own = Object.fromEntries(counted.map((m) => [m.asset_id, m]))
   // Plant view: a finished piece carries the electricity of every machine, but is counted only once, at packing.
   const powered = Object.fromEntries((filters.machine ? counted : model.machines.filter((m) => m.activity_type === 'electricity')).map((m) => [m.asset_id, m]))
+  // Energy for jobs that never reach packing (foam sold as blocks) is not carried by a packed piece.
+  const packed = new Set(matching.filter((r) => own[r.asset_id]).map((r) => r.job_id))
   const months = {}
   for (const r of matching) {
-    if (powered[r.asset_id]?.activity_type !== r.activity_type) continue
+    if (powered[r.asset_id]?.activity_type !== r.activity_type || (r.job_id && !packed.has(r.job_id))) continue
     const m = (months[r.date.slice(0, 7)] ??= { month: r.date.slice(0, 7), energy: 0, output: 0, t: 0 })
     m.energy += r.quantity
     m.output += own[r.asset_id] ? r.output_qty ?? 0 : 0
@@ -140,6 +142,42 @@ export function breakdown(rows, model, filters) {
       return { name: m.name, t }
     }),
   }
+}
+
+// Sheela Foam Ltd, BRSR FY 2024-25, standalone (10 plants), as published; not assured. Per tonne = per t of foam.
+export const SHEELA = { renewable: 6133.41, grid: 31134.22, fuel: 2585, total: 39852.2, gjPerCrore: 15.4, gjPerTonne: 0.6,
+  s1: 422.62, s2: 6265.91, tPerCrore: 2.58, tPerTonne: 0.1, waterPerTonne: 0.85 }
+
+// Facility view for the financial year, from the main meters (BRSR Core style), and how much of the main meter the
+// machine sub-meters explain. Scope 2 here is grid import x grid factor; the ledger charges every sub-metered kWh.
+export function facility(rows, model) {
+  const factor = Object.fromEntries(model.factors.map((f) => [f.activity_type, f]))
+  const latest = rows.reduce((a, r) => (r.date > a ? r.date : a), '')
+  if (!latest) return null
+  const { from, to } = ranges('Financial year', latest)
+  const fy = rows.filter((r) => r.date >= from && r.date <= to && model.meters[r.date.slice(0, 7)])
+  const sum = (list, f) => list.reduce((a, x) => a + f(x), 0)
+  const months = [...new Set(fy.map((r) => r.date.slice(0, 7)))].sort().map((month) => {
+    const { grid, solar } = model.meters[month]
+    const sub = sum(fy.filter((r) => r.asset_id !== 'PLANT' && r.activity_type === 'electricity' && r.date.startsWith(month)), (r) => r.quantity)
+    return { month, grid, solar, use: grid + solar, sub, unmetered: grid + solar - sub }
+  })
+  if (!months.length) return null
+  const gj = (kwh) => kwh * 0.0036
+  const of = (type) => sum(fy.filter((r) => r.activity_type === type), (r) => r.quantity)
+  const renewable = gj(sum(months, (m) => m.solar)), grid = gj(sum(months, (m) => m.grid))
+  const fuel = gj(sum(fy.filter((r) => factor[r.activity_type].scope === 1), (r) => r.quantity * factor[r.activity_type].kwh_per_unit))
+  const s1 = sum(fy.filter((r) => factor[r.activity_type].scope === 1), (r) => r.quantity * factor[r.activity_type].kgco2e_per_unit) / 1000
+  const s2 = (sum(months, (m) => m.grid) * (factor.electricity?.kgco2e_per_unit ?? 0)) / 1000
+  const pour = model.machines.find((m) => m.output_unit === 'kg foam') // the pouring line; later foam machines see the same foam again
+  const foam = pour ? sum(fy.filter((r) => r.asset_id === pour.asset_id), (r) => r.output_qty ?? 0) / 1000 : 0
+  const crore = sum(months, (m) => model.revenue[m.month] ?? 0) / 100
+  const per = (v, d) => (d ? v / d : null)
+  const total = renewable + grid + fuel
+  const use = sum(months, (m) => m.use), sub = sum(months, (m) => m.sub)
+  return { months, renewable, grid, fuel, total, s1, s2, foam, crore,
+    gjPerCrore: per(total, crore), gjPerTonne: per(total, foam), tPerCrore: per(s1 + s2, crore), tPerTonne: per(s1 + s2, foam),
+    waterPerTonne: per(of('water'), foam), explained: per(sub, use) }
 }
 
 // The ledger is the shipped readings plus approved entries plus imports. Rejected entries free their slot.

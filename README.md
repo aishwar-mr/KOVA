@@ -4,7 +4,7 @@ KOVA is a prototype of a Smart Fibre Recovery System that I am building for Indi
 
 **Live demo:** https://aishwar-mr.github.io/KOVA/ (the app needs a sign-in; see [Accounts](#accounts))
 
-Everything in the demo runs on **synthetic sample data** for a fictitious plant making about 3,000 queen mattresses a month. None of it is real plant data or an industry benchmark.
+Everything in the demo runs on **synthetic sample data** for a fictitious foam and mattress plant (about 550 t foam and 7,500 queen mattresses a month). Its plant totals are calibrated to Sheela Foam's published BRSR FY 2024-25 intensities and its end-of-life figures to the Mattress Recycling Council's 2023 LCA (see DATA.md); none of it is real plant data.
 
 ## Why I built it
 

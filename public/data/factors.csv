@@ -14,3 +14,4 @@ adhesive,"Water-based adhesive",kg,3,2.5,placeholder-1,placeholder,"Not sourced:
 ldpe,"LDPE packaging film",kg,3,2.5,placeholder-1,placeholder,"Not sourced: replace",
 freight_road,"Inbound road freight",tkm,3,0.1,placeholder-1,placeholder,"Not sourced: replace",
 commute,"Employee commute",pkm,3,0.1,placeholder-1,placeholder,"Not sourced: replace",
+eol_recycling,"End-of-life recycling of sold mattresses",kg,3,0.236,MRC-LCA-2023,secondary,"International stand-in: MRC California 2023 LCA, baseline incurred 0.236 t per t recycled (0.915 t displaced is not netted)",

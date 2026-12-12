@@ -5,7 +5,7 @@ import { FILES, buildModel } from './model.js'
 import { csvObjects, parseCsv, tableFromPdfText } from './parse.js'
 import { fromMatrix, validate } from './schema.js'
 import { fromMessage, simulate } from './iot.js'
-import { breakdown, buildData, emptyFilters, parseState, ranges, summary } from '../demo/logic.js'
+import { breakdown, buildData, emptyFilters, facility, parseState, ranges, summary } from '../demo/logic.js'
 import { estimate } from '../demo/entries.js'
 
 const read = (f) => readFileSync(new URL(`../../public/data/${f}`, import.meta.url), 'utf8')
@@ -125,6 +125,17 @@ test('breakdowns add up to the summary', () => {
   assert.equal(breakdown(model.readings, model, { ...emptyFilters, machine: 'OVN-10' }).energyUnit, 'SCM')
 })
 
+test('facility view: BRSR energy adds up and the main meter covers the sub-meters', () => {
+  const f = facility(model.readings, model)
+  assert.equal(f.months.length, 12)
+  assert.ok(Math.abs(f.renewable + f.grid + f.fuel - f.total) < 1e-9)
+  assert.ok(f.months.every((m) => m.sub > 0 && m.unmetered > 0), 'sub-meters can never exceed the main meter here')
+  assert.ok(f.explained > 0.8 && f.explained < 0.95)
+  // calibrated to Sheela Foam's BRSR intensities within 15%
+  for (const k of ['gjPerTonne', 'gjPerCrore', 'tPerTonne', 'waterPerTonne']) assert.ok(Math.abs(f[k] / ({ gjPerTonne: 0.6, gjPerCrore: 15.4, tPerTonne: 0.1, waterPerTonne: 0.85 })[k] - 1) < 0.15, k)
+  assert.equal(facility(model.readings, { ...model, meters: {} }), null)
+})
+
 test('period ranges', () => {
   assert.deepEqual(ranges('This month', '2026-03-31'), { from: '2026-03-01', to: '2026-03-31', prevFrom: '2026-02-01', prevTo: '2026-02-28' })
   assert.equal(ranges('Financial year', '2026-03-31').from, '2025-04-01')
@@ -174,7 +185,7 @@ test('mattress data reconciles: materials, route, serials', () => {
     return a + Number(p.unit_mass_kg) * (1 + Number(p.scrap_rate)) * Number(w.good_units)
   }, 0)
   const materials = new Set(files.bom.map((b) => b.factor_id))
-  const received = model.readings.filter((r) => materials.has(r.activity_type)).reduce((a, r) => a + r.quantity, 0)
+  const received = model.readings.filter((r) => materials.has(r.activity_type) && r.job_id !== 'FOAM-BLK').reduce((a, r) => a + r.quantity, 0)
   assert.ok(Math.abs(received / needed - 1) < 0.001, `${received} vs ${needed}`)
 })
 
@@ -199,6 +210,7 @@ test('mass balance and circularity', () => {
     assert.ok(c.waste > 0 && c.recycledPct >= 0 && c.recycledPct < 100 && c.recoverablePct > 0 && c.recoverablePct <= 100, wo.wo_id)
     // the same input mass drives the materials footprint
     assert.ok(Math.abs(c.product / wo.good_units - wo.product.unit_mass_kg) < 1e-6)
+    assert.ok(Math.abs(c.eol - c.product * 0.236) < 1e-6, 'MRC end-of-life estimate')
   }
 })
 

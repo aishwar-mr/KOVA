@@ -39,21 +39,21 @@ createRoot(document.getElementById('root')).render(
           <div className="panel dark" data-ui>
             <div>
               <p className="note">Factory footprint, Scope 1 + 2</p>
-              <p className="big">38.2 <small>tCO₂e</small></p>
+              <p className="big">50.4 <small>tCO₂e</small></p>
               <dl className="scopes">
-                <div><dt><i style={{ background: 'var(--rust)' }}></i>Scope 1</dt><dd>13.4</dd></div>
-                <div><dt><i style={{ background: 'var(--amber)' }}></i>Scope 2</dt><dd>24.8</dd></div>
+                <div><dt><i style={{ background: 'var(--rust)' }}></i>Scope 1</dt><dd>1.3</dd></div>
+                <div><dt><i style={{ background: 'var(--amber)' }}></i>Scope 2</dt><dd>49.1</dd></div>
               </dl>
-              <p className="note">Scope 3 estimate, not included: 251.9 tCO₂e</p>
+              <p className="note">Scope 3 estimate, not included: 2,243.8 tCO₂e</p>
             </div>
             <table>
               <caption>Top emitters</caption>
               <tbody>
-                <tr><th scope="row">Wadding oven (gas)</th><td><i style={{ width: '100%', background: 'var(--rust)' }}></i></td><td>10.1 t</td></tr>
-                <tr><th scope="row">Air compressor</th><td><i style={{ width: '47%', background: 'var(--amber)' }}></i></td><td>4.7 t</td></tr>
-                <tr><th scope="row">Quilting machine</th><td><i style={{ width: '37%', background: 'var(--amber)' }}></i></td><td>3.7 t</td></tr>
-                <tr><th scope="row">Foam pouring line</th><td><i style={{ width: '38%', background: 'var(--amber)' }}></i></td><td>3.8 t</td></tr>
-                <tr><th scope="row">Pocket spring coiler</th><td><i style={{ width: '34%', background: 'var(--amber)' }}></i></td><td>3.4 t</td></tr>
+                <tr><th scope="row">Foam pouring line</th><td><i style={{ width: '100%', background: 'var(--rust)' }}></i></td><td>11.0 t</td></tr>
+                <tr><th scope="row">Air compressor</th><td><i style={{ width: '61%', background: 'var(--amber)' }}></i></td><td>6.7 t</td></tr>
+                <tr><th scope="row">Quilting machine</th><td><i style={{ width: '58%', background: 'var(--amber)' }}></i></td><td>6.4 t</td></tr>
+                <tr><th scope="row">Foam curing exhaust</th><td><i style={{ width: '54%', background: 'var(--amber)' }}></i></td><td>5.9 t</td></tr>
+                <tr><th scope="row">Foam cutter</th><td><i style={{ width: '53%', background: 'var(--amber)' }}></i></td><td>5.8 t</td></tr>
               </tbody>
             </table>
           </div>

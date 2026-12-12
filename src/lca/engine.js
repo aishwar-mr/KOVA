@@ -63,8 +63,13 @@ export function computeBatch(wo, lm, rows) {
     return rows.filter((r) => r.date.startsWith(w.month) && r.job_id === w.job_id).reduce((a, r) => a + (r.run_hours ?? 0), 0) || w.good_units
   }
   const overheadPool = rows.filter(inMonth).filter((r) => lm.utilities.has(r.asset_id) || OVERHEAD_PLANT.has(r.activity_type))
+  // Part of the pool serves jobs that are not batches (foam sold as blocks): batches carry only their share of machine-hours.
+  const batchJobs = new Set(siblings.map((w) => w.job_id))
+  const hours = (pred) => rows.filter((r) => inMonth(r) && r.job_id && pred(r)).reduce((a, r) => a + (r.run_hours ?? 0), 0)
+  const allHours = hours(() => true)
+  const batchShare = allHours ? hours((r) => batchJobs.has(r.job_id)) / allHours : 1
   const poolScope = { 1: 0, 2: 0 }
-  for (const r of overheadPool) poolScope[lm.factor[r.activity_type].scope] += emit(lm.factor[r.activity_type], r.quantity)
+  for (const r of overheadPool) poolScope[lm.factor[r.activity_type].scope] += emit(lm.factor[r.activity_type], r.quantity) * batchShare
   const poolTotal = poolScope[1] + poolScope[2]
 
   const shareUnder = (key) => {
@@ -75,7 +80,7 @@ export function computeBatch(wo, lm, rows) {
   const overheadScopes = { 1: poolScope[1] * share, 2: poolScope[2] * share }
   parts.push({ stage: 'Facility overhead', label: 'Compressed air and plant fuel (allocated by machine-hours)', scope: 2,
     quality: 'allocated', kgco2e: poolTotal * share, scope1: overheadScopes[1], scope2: overheadScopes[2],
-    basis: `${poolTotal.toFixed(0)} kgCO₂e pool × ${(share * 100).toFixed(1)}% share`, allocated: true })
+    basis: `${poolTotal.toFixed(0)} kgCO₂e batch pool (${(batchShare * 100).toFixed(0)}% of plant overhead) × ${(share * 100).toFixed(1)}% share`, allocated: true })
 
   const total = parts.reduce((a, p) => a + p.kgco2e, 0)
   const scope1 = parts.reduce((a, p) => a + (p.scope1 ?? (p.scope === 1 ? p.kgco2e : 0)), 0)
@@ -101,7 +106,7 @@ export function computeBatch(wo, lm, rows) {
 }
 
 // Mass balance and circularity of one batch: what came in, what left as product, what was lost as factory scrap.
-// Recycled content and recoverability are per-part estimates from bom.csv.
+// Recycled content is a per-part estimate; recoverability uses MRC recovery rates, both from bom.csv.
 export function circularity(wo, lm) {
   const lines = (lm.bomByProduct[wo.product_id] ?? []).map((b) => {
     const input = b.mass_kg_per_unit * (1 + wo.product.scrap_rate) * wo.good_units
@@ -111,7 +116,8 @@ export function circularity(wo, lm) {
   })
   const sum = (key) => lines.reduce((a, l) => a + l[key], 0)
   const input = sum('input'), product = sum('product')
-  return { lines, input, product, waste: input - product, recycled: sum('recycled'), virgin: input - sum('recycled'),
+  const eol = lm.factor.eol_recycling // MRC incurred emissions per kg recycled; 0 when the factor is absent
+  return { lines, input, product, waste: input - product, recycled: sum('recycled'), virgin: input - sum('recycled'), eol: eol ? emit(eol, product) : 0,
     recycledPct: input ? (sum('recycled') / input) * 100 : 0, recoverable: sum('recoverable'), recoverablePct: product ? (sum('recoverable') / product) * 100 : 0 }
 }
 
