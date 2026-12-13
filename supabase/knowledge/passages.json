@@ -720,5 +720,225 @@
   "summary": "IPCC 2006 default net calorific values, TJ per 1000 tonnes: gas/diesel oil 43.0, LPG 47.3, natural gas 48.0.",
   "source_file": "ipcc-v2-ch1.txt",
   "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "sheela-energy-tonne",
+  "topic": "foam plant benchmark",
+  "kind": "benchmark",
+  "source_title": "Business Responsibility and Sustainability Report 2024-25",
+  "publisher": "Sheela Foam Limited",
+  "year": "2025",
+  "url": "https://res.cloudinary.com/dduaiugsj/images/v1750758985/Sheela-Foam-BRSR-2024-25-1/Sheela-Foam-BRSR-2024-25-1.pdf",
+  "locator": "Section C, Principle 6, Essential Indicator 1",
+  "quote": "Energy intensity in terms of physical output ((GJ/MT of foam production) 0.60 GJ/MT",
+  "figure_check": [
+   "0.62 GJ/MT",
+   "66.158 KT"
+  ],
+  "summary": "India's largest listed foam maker used 0.60 GJ of energy per tonne of foam in FY 2024-25 (0.62 the year before), on 66,158 t of foam.",
+  "source_file": "sheela-brsr-2024-25.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "sheela-energy-crore",
+  "topic": "foam plant benchmark",
+  "kind": "benchmark",
+  "source_title": "Business Responsibility and Sustainability Report 2024-25",
+  "publisher": "Sheela Foam Limited",
+  "year": "2025",
+  "url": "https://res.cloudinary.com/dduaiugsj/images/v1750758985/Sheela-Foam-BRSR-2024-25-1/Sheela-Foam-BRSR-2024-25-1.pdf",
+  "locator": "Section C, Principle 6, Essential Indicator 1",
+  "quote": "Energy intensity per crore of turnover (Total energy consumption/ turnover in 15.40 GJ/Cr",
+  "figure_check": [
+   "15.87 GJ/Cr"
+  ],
+  "summary": "Energy intensity 15.40 GJ per crore of revenue in FY 2024-25 (15.87 in FY 2023-24).",
+  "source_file": "sheela-brsr-2024-25.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "sheela-energy-mix",
+  "topic": "foam plant benchmark",
+  "kind": "benchmark",
+  "source_title": "Business Responsibility and Sustainability Report 2024-25",
+  "publisher": "Sheela Foam Limited",
+  "year": "2025",
+  "url": "https://res.cloudinary.com/dduaiugsj/images/v1750758985/Sheela-Foam-BRSR-2024-25-1/Sheela-Foam-BRSR-2024-25-1.pdf",
+  "locator": "Section C, Principle 6, Essential Indicator 1",
+  "quote": "Total energy consumption (A+B+C+D+E+F) 39,852.2 GJ",
+  "figure_check": [
+   "6,133.41 GJ",
+   "31,134.22 GJ",
+   "2,585 GJ"
+  ],
+  "summary": "Total energy 39,852.2 GJ across 10 plants: 6,133.41 GJ renewable electricity (about 15 percent), 31,134.22 GJ grid electricity, 2,585 GJ fuel. Electricity is about 94 percent of energy.",
+  "source_file": "sheela-brsr-2024-25.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "sheela-ghg-tonne",
+  "topic": "foam plant benchmark",
+  "kind": "benchmark",
+  "source_title": "Business Responsibility and Sustainability Report 2024-25",
+  "publisher": "Sheela Foam Limited",
+  "year": "2025",
+  "url": "https://res.cloudinary.com/dduaiugsj/images/v1750758985/Sheela-Foam-BRSR-2024-25-1/Sheela-Foam-BRSR-2024-25-1.pdf",
+  "locator": "Section C, Principle 6, Essential Indicator 7",
+  "quote": "Total Scope 1 and Scope 2 emission intensity in Metric tonnes of CO2 0.10",
+  "figure_check": [
+   "422.62",
+   "6,265.91"
+  ],
+  "summary": "Scope 1 was 422.62 tCO2e and Scope 2 6,265.91 tCO2e in FY 2024-25; Scope 1+2 intensity 0.10 tCO2e per tonne of foam. Scope 2 is about 94 percent of the total.",
+  "source_file": "sheela-brsr-2024-25.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "sheela-ghg-crore",
+  "topic": "foam plant benchmark",
+  "kind": "benchmark",
+  "source_title": "Business Responsibility and Sustainability Report 2024-25",
+  "publisher": "Sheela Foam Limited",
+  "year": "2025",
+  "url": "https://res.cloudinary.com/dduaiugsj/images/v1750758985/Sheela-Foam-BRSR-2024-25-1/Sheela-Foam-BRSR-2024-25-1.pdf",
+  "locator": "Section C, Principle 6, Essential Indicator 7",
+  "quote": "Total Scope 1 and Scope 2 emissions intensity- Metric tonnes of CO2 2.58",
+  "figure_check": [
+   "2.50"
+  ],
+  "summary": "Scope 1+2 intensity 2.58 tCO2e per crore of revenue in FY 2024-25 (2.50 the year before).",
+  "source_file": "sheela-brsr-2024-25.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "sheela-water",
+  "topic": "foam plant benchmark",
+  "kind": "benchmark",
+  "source_title": "Business Responsibility and Sustainability Report 2024-25",
+  "publisher": "Sheela Foam Limited",
+  "year": "2025",
+  "url": "https://res.cloudinary.com/dduaiugsj/images/v1750758985/Sheela-Foam-BRSR-2024-25-1/Sheela-Foam-BRSR-2024-25-1.pdf",
+  "locator": "Section C, Principle 6, Essential Indicator 3",
+  "quote": "Water intensity in terms of physical output (KL/MT of foam production) 0.85 KL/MT",
+  "figure_check": [
+   "0.82 KL/MT"
+  ],
+  "summary": "Water use 0.85 kL per tonne of foam in FY 2024-25 (0.82 the year before).",
+  "source_file": "sheela-brsr-2024-25.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "sheela-scope3",
+  "topic": "foam plant benchmark",
+  "kind": "caveat",
+  "source_title": "Business Responsibility and Sustainability Report 2024-25",
+  "publisher": "Sheela Foam Limited",
+  "year": "2025",
+  "url": "https://res.cloudinary.com/dduaiugsj/images/v1750758985/Sheela-Foam-BRSR-2024-25-1/Sheela-Foam-BRSR-2024-25-1.pdf",
+  "locator": "Section C, Principle 6, Leadership Indicator 2",
+  "quote": "Total Scope 3 emissions (Break-up of the GHG into tCO2e Not Measured",
+  "figure_check": [],
+  "summary": "Sheela Foam did not measure Scope 3 (purchased materials, freight, end of life) in FY 2024-25 or FY 2023-24, so no Indian foam-maker Scope 3 benchmark exists from this source.",
+  "source_file": "sheela-brsr-2024-25.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "sheela-target",
+  "topic": "foam plant benchmark",
+  "kind": "recommendation",
+  "source_title": "Business Responsibility and Sustainability Report 2024-25",
+  "publisher": "Sheela Foam Limited",
+  "year": "2025",
+  "url": "https://res.cloudinary.com/dduaiugsj/images/v1750758985/Sheela-Foam-BRSR-2024-25-1/Sheela-Foam-BRSR-2024-25-1.pdf",
+  "locator": "Section B, Question 5",
+  "quote": "Our goal is to reduce our carbon footprint (Scope 1 & 2 ) by 50% of levels as existing on 31 Mar 2024, by 2030.",
+  "figure_check": [],
+  "summary": "Peer target: halve Scope 1+2 from the 31 March 2024 level by 2030, starting with at least 1 MW more solar in 2025-26.",
+  "source_file": "sheela-brsr-2024-25.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "sheela-assurance",
+  "topic": "foam plant benchmark",
+  "kind": "caveat",
+  "source_title": "Business Responsibility and Sustainability Report 2024-25",
+  "publisher": "Sheela Foam Limited",
+  "year": "2025",
+  "url": "https://res.cloudinary.com/dduaiugsj/images/v1750758985/Sheela-Foam-BRSR-2024-25-1/Sheela-Foam-BRSR-2024-25-1.pdf",
+  "locator": "Section C, Principle 6, Essential Indicator 1",
+  "quote": "Note: Indicate if any independent assessment/ evaluation/assurance has been carried out by an external agency? (Y/N) No",
+  "figure_check": [],
+  "summary": "The energy figures were not independently assured, so treat them as self-reported.",
+  "source_file": "sheela-brsr-2024-25.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "mrc-recovery-rates",
+  "topic": "mattress end of life",
+  "kind": "benchmark",
+  "source_title": "Life Cycle Analysis of Mattress Recycling in California: Critically Reviewed Final Report (v1.0)",
+  "publisher": "Mattress Recycling Council California",
+  "year": "2023",
+  "url": "https://mattressrecyclingcouncil.org/wp-content/uploads/2024/06/MRC-MattressRecycleLCA_Report_v1.0_CriticallyReviewed_06-06-2024.pdf",
+  "locator": "Section 2.4, Table 2.3",
+  "quote": "These values represent the fraction of a material or component within a mattress that is recovered during deconstruction, and made available as a raw material for a next use.",
+  "figure_check": [
+   "99.8%",
+   "79.2%",
+   "70.2%",
+   "9.7%",
+   "6.5%"
+  ],
+  "summary": "Recovery rates at mattress recyclers in California: steel 99.8%, wood 97.9%, cardboard 80.7%, foam 79.2%, quilt and toppers 70.2%, cotton 38.9%, felt/shoddy 9.7%, other fibre 6.5%, plastics 1.6%.",
+  "source_file": "mrc-lca-2023.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "mrc-ghg-per-tonne",
+  "topic": "mattress end of life",
+  "kind": "benchmark",
+  "source_title": "Life Cycle Analysis of Mattress Recycling in California: Critically Reviewed Final Report (v1.0)",
+  "publisher": "Mattress Recycling Council California",
+  "year": "2023",
+  "url": "https://mattressrecyclingcouncil.org/wp-content/uploads/2024/06/MRC-MattressRecycleLCA_Report_v1.0_CriticallyReviewed_06-06-2024.pdf",
+  "locator": "Data for Figure 4.2, Baseline scenario",
+  "quote": "Baseline GHG (t CO2eq) Incurred 0.236",
+  "figure_check": [
+   "-0.915",
+   "-0.679"
+  ],
+  "summary": "Recycling one tonne of used mattresses (California, 2021 baseline) incurs 0.236 tCO2e and displaces 0.915 tCO2e of virgin material, a net of -0.679 tCO2e. Credits for displaced material should be reported separately, not netted into a product footprint.",
+  "source_file": "mrc-lca-2023.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "mrc-functional-unit",
+  "topic": "mattress end of life",
+  "kind": "method",
+  "source_title": "Life Cycle Analysis of Mattress Recycling in California: Critically Reviewed Final Report (v1.0)",
+  "publisher": "Mattress Recycling Council California",
+  "year": "2023",
+  "url": "https://mattressrecyclingcouncil.org/wp-content/uploads/2024/06/MRC-MattressRecycleLCA_Report_v1.0_CriticallyReviewed_06-06-2024.pdf",
+  "locator": "Section 1.2.2",
+  "quote": "The functional unit of the study is one tonne of used mattresses destined for recycling.",
+  "figure_check": [],
+  "summary": "MRC results are per tonne of mattresses sent to recycling; multiply by product mass to estimate per mattress.",
+  "source_file": "mrc-lca-2023.txt",
+  "verified": "quote and figures matched against the source text"
+ },
+ {
+  "id": "mrc-context",
+  "topic": "mattress end of life",
+  "kind": "caveat",
+  "source_title": "Life Cycle Analysis of Mattress Recycling in California: Critically Reviewed Final Report (v1.0)",
+  "publisher": "Mattress Recycling Council California",
+  "year": "2023",
+  "url": "https://mattressrecyclingcouncil.org/wp-content/uploads/2024/06/MRC-MattressRecycleLCA_Report_v1.0_CriticallyReviewed_06-06-2024.pdf",
+  "locator": "Critical review, result",
+  "quote": "In this study, the baseline scenario is California, circa year 2021. Results will depend on the geography, markets, and practices of the particular time and place for any scenario.",
+  "figure_check": [],
+  "summary": "MRC figures describe California around 2021; India has no mattress collection network, so they are international stand-ins only.",
+  "source_file": "mrc-lca-2023.txt",
+  "verified": "quote and figures matched against the source text"
  }
 ]
