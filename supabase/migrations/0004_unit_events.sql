@@ -13,4 +13,4 @@ create index on public.unit_events (serial, at);
 
 alter table public.unit_events enable row level security;
 create policy "public history" on public.unit_events for select to anon, authenticated using (true);
--- no insert/update/delete policies: events are added through the edge function (admin or operator).
+-- no insert/update/delete policies: events are added through the edge function (admin only).
