@@ -33,3 +33,16 @@ test('urls are absolute and keep the sub-path', () => {
   assert.equal(u.consumer, 'https://x.github.io/FYP/app/#/p/KV-1')
   assert.equal(u.full, 'https://x.github.io/FYP/app/#/passport/KV-1')
 })
+
+test('materialPassport computes recovered mass per material', async () => {
+  const { materialPassport } = await import('./passport.js')
+  const parts = [
+    { part: 'Pocket spring unit', material: 'Steel', mass_kg_per_unit: '14', recycled_pct: '25', recycled_type: 'post-consumer', recoverable_pct: '99.8', recovery: 'Steel scrap' },
+    { part: 'Ticking', material: 'Polyester', mass_kg_per_unit: '2', recycled_pct: '0', recycled_type: '', recoverable_pct: '0', recovery: 'Landfill' },
+  ]
+  const mp = materialPassport(parts)
+  assert.equal(mp[0].recovered_kg, 13.972)
+  assert.equal(mp[0].recycled_into, 'post-consumer')
+  assert.equal(mp[1].recovered_kg, 0)
+  assert.equal(mp[1].recycled_into, null) // no recycled content, so no type claimed
+})

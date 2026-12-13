@@ -1,6 +1,7 @@
 // Real sign-in against Supabase Auth over plain fetch. The publishable key is meant to be public.
 export const SUPABASE_URL = 'https://dbslhseyrpmgepinksjq.supabase.co'
-const KEY = 'sb_publishable_kWAgnyJk8PhISM_jNQBYAw_moEoNVgM'
+export const PUBLISHABLE_KEY = 'sb_publishable_kWAgnyJk8PhISM_jNQBYAw_moEoNVgM'
+const KEY = PUBLISHABLE_KEY
 const STORE = 'kova-auth'
 
 const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) } catch { return null } }

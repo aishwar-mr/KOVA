@@ -64,7 +64,7 @@ test('reflection stops at the cap and flags an answer that never passes', async 
 
 test('ALLOWED lists the expected roles for every mode', () => {
   assert.deepEqual(ALLOWED, {
-    record: ['admin'], submit: ['operator', 'admin'], ledger: ['admin', 'manufacturer', 'operator'],
+    event: ['admin'], record: ['admin'], submit: ['operator', 'admin'], ledger: ['admin', 'manufacturer', 'operator'],
     decide: ['admin'], reset: ['admin'], ingest: ['admin'], summary: ['admin', 'manufacturer'], ask: ['admin', 'manufacturer'],
   })
 })
@@ -82,4 +82,15 @@ test('citation styles from different models are normalised to [S1]', () => {
   assert.equal(normalizeCitations('a【S1】 b (S2) c [ S3 ] d [S4]'), 'a[S1] b [S2] c [S3] d [S4]')
   assert.equal(normalizeCitations('x [S2, S3] y (S4; S5) z [S1,2]'), 'x [S2][S3] y [S4][S5] z [S1][S2]')
   assert.equal(normalizeCitations('2 (S&P) and (Section 5)'), '2 (S&P) and (Section 5)') // ordinary brackets untouched
+})
+
+test('cleanEvent keeps a valid lifecycle event and rejects bad ones', async () => {
+  const { cleanEvent } = await import('./core.js')
+  const ok = { serial: 'KV-COIR-202504-0001', type: 'repaired', at: '2026-03-02', note: '  Zip replaced  ' }
+  assert.deepEqual(cleanEvent(ok, '2026-12-13'), { serial: 'KV-COIR-202504-0001', type: 'repaired', at: '2026-03-02', note: 'Zip replaced' })
+  assert.equal(cleanEvent({ ...ok, note: '' }, '2026-12-13').note, null)
+  assert.equal(cleanEvent({ ...ok, note: 'x'.repeat(500) }, '2026-12-13').note.length, 200)
+  for (const bad of [{ type: 'moved' }, { at: '2027-01-01' }, { at: '2025-02-30' }, { at: '2019-12-31' }, { at: '02/03/2026' }, { serial: 'kv; drop' }, { serial: '' }])
+    assert.equal(cleanEvent({ ...ok, ...bad }, '2026-12-13'), null, JSON.stringify(bad))
+  assert.equal(cleanEvent(null), null)
 })

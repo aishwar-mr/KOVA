@@ -242,11 +242,13 @@ const passport = products.map((p, i) => {
     epr_status: 'Voluntary take-back programme run by the maker',
     take_back: 'Contact the seller to book a collection when the mattress reaches end of life; the plant takes it back for dismantling',
     recyclability: `Up to ${Math.round((rec / mass) * 100)}% of mass recoverable where mattress recycling exists (estimate from California recovery rates; no collection network in India yet)`, buyback_note: 'Buyback value to be agreed at collection',
+    spare_parts: 'Zip-off ticking cover and the top comfort layer can be ordered as spare parts through the seller, quoting the serial number.',
+    repairability: `The cover unzips for cleaning or replacement.${parts.some((b) => /spring/i.test(b.part + b.material)) ? ' The pocket-spring unit is encased and is not user-serviceable.' : ' The comfort layers are bonded only at the perimeter and can be separated for repair or replacement.'}`,
     provenance_cluster: 'Maharashtra, India' }
 })
 csv('process.csv', ['product_id', 'seq', 'stage', 'sub_process', 'asset_id'], quoted(process_, 'sub_process'))
-csv('passport.csv', ['product_id', 'category', 'fr_rating', 'fr_treatment', 'bis_licence', 'fibre_composition', 'gsm', 'weave', 'dye_certificate', 'chemical_certificate', 'care', 'warranty_years', 'expected_life_years', 'epr_status', 'take_back', 'recyclability', 'buyback_note', 'provenance_cluster'],
-  quoted(passport, 'fr_rating', 'fr_treatment', 'bis_licence', 'dye_certificate', 'chemical_certificate', 'care', 'epr_status', 'take_back', 'recyclability', 'provenance_cluster', 'buyback_note', 'fibre_composition'))
+csv('passport.csv', ['product_id', 'category', 'fr_rating', 'fr_treatment', 'bis_licence', 'fibre_composition', 'gsm', 'weave', 'dye_certificate', 'chemical_certificate', 'care', 'warranty_years', 'expected_life_years', 'epr_status', 'take_back', 'recyclability', 'buyback_note', 'spare_parts', 'repairability', 'provenance_cluster'],
+  quoted(passport, 'fr_rating', 'fr_treatment', 'bis_licence', 'dye_certificate', 'chemical_certificate', 'care', 'epr_status', 'take_back', 'recyclability', 'provenance_cluster', 'buyback_note', 'fibre_composition', 'spare_parts', 'repairability'))
 csv('workorders.csv', ['wo_id', 'product_id', 'job_id', 'month', 'good_units', 'scrap_units'], workorders)
 csv('units.csv', ['serial', 'product_id', 'wo_id'], units)
 

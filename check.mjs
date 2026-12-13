@@ -60,19 +60,24 @@ for (const width of [1280, 360]) {
   const ROLES = { 'joe@kova.com': 'admin', 'mf@kova.com': 'manufacturer', 'op@kova.com': 'operator' }
   let aiDown = false
   const aiCalls = []
-  const db = { approved: [], queue: [] } // stands in for the shared database, so entries cross "browsers"
+  const db = { approved: [], queue: [], events: [] } // stands in for the shared database, so entries cross "browsers"
   await page.route('**/auth/v1/token*', async (route) => {
     const { email, password } = route.request().postDataJSON()
     if (!ROLES[email] || password !== 'secret') return route.fulfill({ status: 400, json: { error: 'invalid_grant' } })
     route.fulfill({ json: { access_token: `tok:${email}`, refresh_token: 'r', expires_at: Math.floor(Date.now() / 1000) + 3600, user: { email } } })
   })
   await page.route('**/rest/v1/profiles*', (route) => route.fulfill({ json: [{ role: ROLES[route.request().headers().authorization?.replace('Bearer tok:', '')] }] }))
+  await page.route('**/rest/v1/unit_events*', (route) => {
+    const serial = decodeURIComponent(new URL(route.request().url()).searchParams.get('serial')?.replace('eq.', '') ?? '')
+    route.fulfill({ json: db.events.filter((e) => e.serial === serial) })
+  })
   await page.route('**/functions/v1/ai', async (route) => {
     const body = route.request().postDataJSON()
     aiCalls.push({ auth: route.request().headers().authorization, mode: body.mode })
     const email = route.request().headers().authorization?.replace('Bearer tok:', '')
     const who = email?.split('@')[0]
     if (body.mode === 'record') { for (const r of body.rows) db.approved.push(r); return route.fulfill({ json: { saved: body.rows.length } }) }
+    if (body.mode === 'event') { db.events.push({ serial: body.event.serial, type: body.event.type, at: body.event.at, note: body.event.note || null }); return route.fulfill({ json: { saved: 1 } }) }
     if (body.mode === 'submit') {
       if (db.queue.some((e) => e.row.ref === (body.row.ref || `${body.row.date}|${body.row.asset_id}`) && e.status !== 'rejected')) return route.fulfill({ status: 409, json: { error: 'This reading was already submitted.' } })
       db.queue.push({ id: db.queue.length + 1, by: who, at: '2026-12-09 12:00', row: { ...body.row, ref: body.row.ref || `${body.row.date}|${body.row.asset_id}` }, status: 'pending' })
@@ -266,6 +271,18 @@ for (const width of [1280, 360]) {
     await fits('passport')
     await shot('passport')
     const serial = await page.getByLabel('Serial').inputValue()
+    // Living passport: admin records a lifecycle event; it joins the life story and reaches the public view.
+    await page.getByText('Made in the plant').waitFor({ timeout: 3000 })
+    await page.getByLabel('Event').selectOption('repaired')
+    await page.getByLabel('Note').fill('Cover zip replaced')
+    await page.getByRole('button', { name: 'Record event' }).click()
+    await page.getByText('Cover zip replaced').waitFor({ timeout: 3000 })
+    expect(aiCalls.some((c) => c.mode === 'event'), 'lifecycle event was not saved')
+    // End of life: marking collected produces the material passport handed to the recycler.
+    expect((await page.getByRole('heading', { name: /Material passport/ }).count()) === 0, 'material passport shows before collection')
+    await page.getByLabel('Event').selectOption('collected')
+    await page.getByRole('button', { name: 'Record event' }).click()
+    await page.getByRole('heading', { name: /Material passport/ }).waitFor({ timeout: 3000 })
     // Scan the QR codes as a phone would: draw each one, decode it, and open what it points to.
     await page.addScriptTag({ path: 'node_modules/jsqr/dist/jsQR.js' })
     const scanned = await page.evaluate(async () => {
@@ -293,8 +310,14 @@ for (const width of [1280, 360]) {
     const pub = await browser.newPage({ viewport: { width, height: 800 } })
     await pub.goto(scanned[0], { waitUntil: 'networkidle' })
     await pub.getByText('Flammability (FR)').waitFor({ timeout: 5000 })
+    expect((await pub.getByText('Spare parts').count()) > 0 && (await pub.getByText('Repairability').count()) > 0, 'consumer view missing spare parts / repairability')
     expect((await pub.getByText('Bill of materials').count()) === 0 && (await pub.getByText('BIS licence').count()) === 0, 'consumer view leaks full record')
     expect(await pub.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow on consumer passport')
+    // Machine-readable passport: the page carries valid schema.org Product JSON-LD with the serial.
+    const ld = await pub.evaluate(() => { const el = document.querySelector('script[type="application/ld+json"]'); return el ? JSON.parse(el.textContent) : null })
+    expect(ld?.['@type'] === 'Product' && ld.serialNumber === serial && Array.isArray(ld.additionalProperty), 'consumer page missing valid JSON-LD')
+    await pub.getByTestId('fingerprint').waitFor({ timeout: 5000 })
+    expect(/[0-9a-f]{16}/.test(await pub.getByTestId('fingerprint').textContent()), 'consumer page missing data fingerprint')
     await pub.screenshot({ path: `.screenshots/${width}-consumer.png`, fullPage: true })
     await pub.close()
     // Manufacturer: manufacturing pages and the full passport, but no dashboard, approvals or consent record.

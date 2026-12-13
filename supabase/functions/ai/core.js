@@ -13,7 +13,7 @@ const SKIP_MS = 60000
 export class AllFailed extends Error {}
 
 // Which roles may call each mode. Mirrors the checks in index.ts; ledger is readable by all three roles.
-export const ALLOWED = { record: ['admin'], submit: ['operator', 'admin'], ledger: ['admin', 'manufacturer', 'operator'], decide: ['admin'], reset: ['admin'], ingest: ['admin'], summary: ['admin', 'manufacturer'], ask: ['admin', 'manufacturer'] }
+export const ALLOWED = { event: ['admin'], record: ['admin'], submit: ['operator', 'admin'], ledger: ['admin', 'manufacturer', 'operator'], decide: ['admin'], reset: ['admin'], ingest: ['admin'], summary: ['admin', 'manufacturer'], ask: ['admin', 'manufacturer'] }
 
 const URLS = { groq: 'https://api.groq.com/openai/v1/chat/completions', openrouter: 'https://openrouter.ai/api/v1/chat/completions' }
 
@@ -145,4 +145,16 @@ export function cleanReadings(rows, max = 200) {
     out.push(row)
   }
   return out
+}
+
+export const EVENT_TYPES = ['sold', 'repaired', 'part_replaced', 'owner_changed', 'collected', 'recycled']
+// Trust boundary for one lifecycle event: known type, a real past date, a short note. Returns null if invalid.
+export function cleanEvent(e, today = new Date().toISOString().slice(0, 10)) {
+  if (!e || typeof e !== 'object' || !EVENT_TYPES.includes(e.type)) return null
+  const serial = String(e.serial ?? '').trim()
+  const at = String(e.at ?? '')
+  if (!/^[A-Z0-9-]{3,40}$/.test(serial) || !/^\d{4}-\d{2}-\d{2}$/.test(at)) return null
+  const d = new Date(`${at}T00:00:00Z`)
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== at || at > today || at < '2020-01-01') return null // also rejects 2025-02-30
+  return { serial, type: e.type, at, note: String(e.note ?? '').trim().slice(0, 200) || null }
 }

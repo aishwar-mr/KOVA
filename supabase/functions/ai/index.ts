@@ -1,7 +1,7 @@
 // KOVA AI function: summary and ask, with retrieval, three-provider fallback and reflection review.
 // Secrets (GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY) are Supabase secrets. Deploy with --no-verify-jwt: the session is checked below.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
-import { ALLOWED, AllFailed, ASK_SYSTEM, cleanReadings, context, DEFAULT_MODELS, makeChain, reflect, SUMMARY_SYSTEM } from './core.js'
+import { ALLOWED, AllFailed, ASK_SYSTEM, cleanEvent, cleanReadings, context, DEFAULT_MODELS, makeChain, reflect, SUMMARY_SYSTEM } from './core.js'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 const keys = { groq: Deno.env.get('GROQ_API_KEY'), gemini: Deno.env.get('GEMINI_API_KEY'), openrouter: Deno.env.get('OPENROUTER_API_KEY') }
@@ -66,6 +66,17 @@ Deno.serve(async (req) => {
       done++
     }
     return reply({ ingested: done })
+  }
+
+  if (body.mode === 'event') { // living passport: admin or operator adds one lifecycle event for one mattress
+    if (!ALLOWED.event.includes(profile.role)) return reply({ error: 'Not allowed' }, 403)
+    const ev = cleanEvent(body.event)
+    if (!ev) return reply({ error: 'The event is not valid' }, 400)
+    // shortcut: the serial is not checked against units.csv (the form offers only known serials); check it once serials live in the database
+    const { data: closed } = await db.from('unit_events').select('id').eq('serial', ev.serial).eq('type', 'recycled').limit(1)
+    if (closed?.length) return reply({ error: 'This mattress is recycled; its record is closed.' }, 409)
+    const { error } = await db.from('unit_events').insert({ ...ev, created_by: u.user.id })
+    return error ? reply({ error: 'Could not save' }, 500) : reply({ saved: 1 })
   }
 
   if (body.mode === 'record') { // approved readings are saved for the knowledge of the AI; admin only
