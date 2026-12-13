@@ -93,7 +93,9 @@ Deno.serve(async (req) => {
     if (!row) return reply({ error: 'The reading is not valid' }, 400)
     const { data: ex } = await db.from('submissions').select('id,status').eq('kind', 'reading').eq('ref', row.ref).maybeSingle()
     if (ex && ex.status !== 'rejected') return reply({ error: 'This reading was already submitted.' }, 409) // a rejected entry frees its slot
-    const rec = { kind: 'reading', ref: row.ref, payload: row, status: 'pending', created_by: u.user.id, submitted_by: (u.user.email ?? '').split('@')[0] }
+    // An admin is the approver, so their own entry is recorded as approved at once (like an import), not queued.
+    const admin = profile.role === 'admin'
+    const rec = { kind: 'reading', ref: row.ref, payload: row, status: admin ? 'approved' : 'pending', created_by: u.user.id, submitted_by: admin ? null : (u.user.email ?? '').split('@')[0] }
     const { error } = ex ? await db.from('submissions').update(rec).eq('id', ex.id) : await db.from('submissions').insert(rec)
     if (error) return error.code === '23505' ? reply({ error: 'This reading was already submitted.' }, 409) : reply({ error: 'Could not save' }, 500) // lost the pre-check race on the unique (kind, ref) index
     return reply({ saved: 1 })

@@ -35,7 +35,7 @@ export default function ManualEntry({ role, data, model, submit }) {
     submit(row).then(() => {
       setForm({ ...form, quantity: '', output_qty: '', run_hours: '', ref: '' })
       setTried(false)
-      setStatus('Submitted for approval.')
+      setStatus(role === 'admin' ? 'Added to the plant readings.' : 'Submitted for approval.')
     }, (err) => setStatus(err.message))
   }
   const field = (key, label, props) => <label>{label}<input value={form[key]} onChange={set(key)} {...props} /></label>
@@ -68,7 +68,7 @@ export default function ManualEntry({ role, data, model, submit }) {
             {field('ref', 'Bill or meter reference (optional)', { maxLength: 100 })}
           </div>
           {tried && !row && <p className="problem" role="alert">{checked.errors[0].message}</p>}
-          <div className="row"><button className="btn">Submit for approval</button></div>
+          <div className="row"><button className="btn">{role === 'admin' ? 'Add reading' : 'Submit for approval'}</button></div>
           <p className="status" role="status">{status}</p>
         </form>
         <section className="card stack" aria-live="polite">

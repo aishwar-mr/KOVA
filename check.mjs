@@ -79,8 +79,10 @@ for (const width of [1280, 360]) {
     if (body.mode === 'record') { for (const r of body.rows) db.approved.push(r); return route.fulfill({ json: { saved: body.rows.length } }) }
     if (body.mode === 'event') { db.events.push({ serial: body.event.serial, type: body.event.type, at: body.event.at, note: body.event.note || null }); return route.fulfill({ json: { saved: 1 } }) }
     if (body.mode === 'submit') {
-      if (db.queue.some((e) => e.row.ref === (body.row.ref || `${body.row.date}|${body.row.asset_id}`) && e.status !== 'rejected')) return route.fulfill({ status: 409, json: { error: 'This reading was already submitted.' } })
-      db.queue.push({ id: db.queue.length + 1, by: who, at: '2026-12-09 12:00', row: { ...body.row, ref: body.row.ref || `${body.row.date}|${body.row.asset_id}` }, status: 'pending' })
+      const ref = body.row.ref || `${body.row.date}|${body.row.asset_id}`
+      if (db.queue.some((e) => e.row.ref === ref && e.status !== 'rejected')) return route.fulfill({ status: 409, json: { error: 'This reading was already submitted.' } })
+      if (ROLES[email] === 'admin') { db.approved.push({ ...body.row, ref }); return route.fulfill({ json: { saved: 1 } }) } // admin entries are approved at once
+      db.queue.push({ id: db.queue.length + 1, by: who, at: '2026-12-09 12:00', row: { ...body.row, ref }, status: 'pending' })
       return route.fulfill({ json: { saved: 1 } })
     }
     if (body.mode === 'ledger') return route.fulfill({ json: { approved: [...db.approved, ...db.queue.filter((e) => e.status === 'approved').map((e) => e.row)], queue: ROLES[email] === 'manufacturer' ? [] : db.queue.filter((e) => ROLES[email] === 'admin' || e.by === who) } })
@@ -423,8 +425,11 @@ for (const width of [1280, 360]) {
     if (!(await page.getByLabel('Shift').isVisible())) await page.getByText('More filters').click()
     await page.getByLabel('Shift').selectOption('')
     await page.getByLabel(/reference/).fill('BILL-1')
-    await send.click()
-    await page.getByText('Submitted for approval.').waitFor({ timeout: 3000 })
+    // Admin entry is approved at once, not queued for approval.
+    await page.getByRole('button', { name: 'Add reading' }).click()
+    await page.getByText('Added to the plant readings.').waitFor({ timeout: 3000 })
+    await go('Approvals')
+    expect((await waiting()) === 3, 'admin manual entry should not create a pending item')
     await menu()
     await page.getByRole('button', { name: 'Sign out' }).click()
     await page.getByRole('button', { name: 'Sign in', exact: true }).waitFor({ timeout: 3000 })
