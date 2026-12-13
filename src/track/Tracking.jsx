@@ -15,6 +15,33 @@ export default function Tracking({ tags, now, act }) {
   const tag = tags.find((t) => t.serial === serial) ?? tags[0]
   const last = tag?.trail.at(-1)
   const done = tag?.state === 'Collected / recycled'
+  const [watching, setWatching] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [live, setLive] = useState(null) // { report } or { error }
+  const real = tags.find((t) => t.real)
+  // Asks the helper on this computer (scripts/tag-bridge.py) for the physical tag's latest report.
+  const locate = useRef(null)
+  locate.current = async () => {
+    setBusy(true)
+    try {
+      const r = await fetch('http://127.0.0.1:8765/locate', { method: 'POST' })
+      const report = await r.json()
+      if (!r.ok) throw new Error(report.error)
+      if (!(real.trail.at(-1)?.at >= report.at)) act(real, 'report', { lat: report.lat, lng: report.lng, at: report.at })
+      setLive({ report })
+    } catch (e) {
+      setLive({ error: e instanceof TypeError ? 'The tag helper is not running on this computer.' : e.message })
+    }
+    setBusy(false)
+  }
+  // After the first press, look again every minute while this page stays open.
+  const following = watching && real?.consent && real.state !== 'Collected / recycled'
+  useEffect(() => {
+    if (!following) return
+    locate.current()
+    const id = setInterval(() => locate.current(), 60000)
+    return () => clearInterval(id)
+  }, [following])
   if (!tag) return <p className="loading">No tagged products.</p>
   const addReport = () => {
     const { report, error } = fromReport(paste)
@@ -54,11 +81,19 @@ export default function Tracking({ tags, now, act }) {
           <p className="muted" data-testid="consent-line">Consent: <b>{tag.consentStatus}</b> · {tag.channel} · letter {tag.letter} · recorded {when(tag.consentAt)}</p>
           <p className="muted">{last ? `Last seen ${ago(last.at, now)} near ${last.lat}, ${last.lng}` : tag.consent ? 'No position reported yet.' : 'Not opted in: no location is recorded or shown.'}</p>
           <div className="row">
-            <button className="btn" disabled={!tag.consent || done} onClick={() => act(tag, 'move')}>Simulate movement</button>
+            <button className="btn" disabled={!tag.consent || done} onClick={() => (!tag.real ? act(tag, 'move') : following ? locate.current() : setWatching(true))}>Simulate movement</button>
             <button className="ghost" disabled={!tag.consent || done} onClick={() => act(tag, 'track')}>Track now</button>
             <button className="ghost" disabled={!tag.consent || done} onClick={() => act(tag, 'collect')}>Mark collected</button>
             <button className="ghost" onClick={() => act(tag, tag.consent ? 'revoke' : 'grant')}>{tag.consent ? 'Record opt-out' : 'Record opt-in'}</button>
           </div>
+          {tag.real && (
+            <div aria-live="polite">
+              {busy && <p className="muted">Asking Google for the tag’s position…</p>}
+              {live?.error && <p className="problem" role="alert">{live.error}</p>}
+              {live?.report && <p data-testid="live-report">Latitude <b>{live.report.lat}</b>, longitude <b>{live.report.lng}</b> · reported {when(live.report.at)} · <a href={live.report.link} target="_blank" rel="noreferrer">Open in Google Maps</a></p>}
+              {following && <p className="muted">Checking again every minute while this page is open.</p>}
+            </div>
+          )}
           <h2>History</h2>
           <ul className="history">
             {tag.log.map((l, i) => <li key={i}><span>{l.text}<small>{when(l.at)}</small></span></li>)}
@@ -107,6 +142,7 @@ function TagMap({ tags, tag, pick }) {
   // recentre only when the selection or its latest position changes
   const last = tag.trail.at(-1)
   useEffect(() => {
+    if (tag.real && last) return void map.current.setView([last.lat, last.lng], 15, { animate: false })
     const spots = tags.map((t) => t.trail.at(-1)).filter(Boolean).map((p) => [p.lat, p.lng])
     if (spots.length > 1) map.current.fitBounds(spots, { padding: [40, 40], maxZoom: 9, animate: false })
     else if (last) map.current.setView([last.lat, last.lng], 11, { animate: false })

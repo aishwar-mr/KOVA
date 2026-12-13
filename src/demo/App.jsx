@@ -113,7 +113,7 @@ export default function App() {
     const events = record(saved.track, tag, type, at, extra && { lat: extra.lat, lng: extra.lng })
     const after = registry(units, events, at)
     if (alerts(after).length > raised.length) setToast(`${tag.serial} has moved to a new position`)
-    setNow(at)
+    setNow(Date.now()) // a device report can be days old; the clock must not go back with it
     setSaved((s) => ({ ...s, track: events }))
   }
   const options = {

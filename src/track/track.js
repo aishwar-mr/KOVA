@@ -4,6 +4,8 @@
 // recorded here by the plant admin. The customer-facing site has no consent control.
 export const TYPES = ['move', 'track', 'collect', 'grant', 'revoke', 'report']
 export const LETTER_VERSION = 'CL-1'
+// The one mattress that carries the physical ESP32 tag: its positions come only from real reports.
+export const REAL_TAG = 'KV-COIR-202603-0002'
 const HOUR = 3600000
 const DAY = 24 * HOUR
 
@@ -29,6 +31,7 @@ export function registry(units, events, now) {
       trail: consent ? [{ lat, lng, at: now - hours * HOUR }] : [],
       log: [],
     }
+    if (unit.serial === REAL_TAG) Object.assign(tag, { real: true, city: 'Real ESP32 tag', trail: [] })
     for (const e of events) if (e.serial === unit.serial) apply(tag, e)
     return tag
   })
